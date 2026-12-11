@@ -14,6 +14,8 @@ python3 setup.py
 
 Press **Esc** to skip the opening ghost animation, or start typing to go straight to the picker. Press **P** to pick a profile, or choose modules individually. Press **Enter** to review the plan and **Y** to apply it. You can start with a profile from the command line, for example `python3 setup.py --profile developer`.
 
+![Animated headphone ghost floating into the Dotfiles installer at startup](screenshots/startup.gif)
+
 ## Desktop showcase
 
 ![Ubuntu desktop with the dotfiles installer in Ghostty, Vicinae window search, a Starship prompt and the right-side dock](screenshots/desktop.png)
