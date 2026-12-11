@@ -1,31 +1,61 @@
+![A pixel ghost in headphones at a terminal displaying dotfiles](screenshots/banner.png)
+
 # Ubuntu dotfiles
 
 An interactive Python installer for Ubuntu apps, fonts, GNOME extensions and developer settings. My desktop pairs Ghostty's **Abyssal Trench** theme with the **Chroma Divider** Starship prompt and Vicinae's **Catppuccin Mocha** launcher.
 
 ## Quick start
 
-Run [setup.py](setup.py) from this repository as your regular user. The software installer targets **Ubuntu 24.04 on x86-64**, with GNOME 46 for desktop extensions. The menu uses Python 3.10+ and the standard library.
+Run [setup.py](setup.py) from this repository as your regular user. Software installation targets **Ubuntu 24.04 on x86-64**, with GNOME 46 for desktop extensions. The menu uses Python 3.10+ and the standard library.
 
 ```bash
 python3 setup.py
 ```
 
-![Dotfiles picker in Ghostty showing the pixel-art CLI Essentials icon](screenshots/setup.png)
+Press **P** to pick a profile, or choose modules individually. Press **Enter** to review the plan and **Y** to apply it. You can start with a profile from the command line, for example `python3 setup.py --profile developer`.
 
-Each setup choice has its own pixel-art icon in the details pane. See the [full icon gallery](screenshots/icons.png).
+## Desktop showcase
 
-1. Browse with **↑ / ↓** or **J / K**. Press **Space** to toggle an item or **A** to select or clear everything.
-2. Press **Enter** to review missing software, fonts, extension changes and file destinations. Use **Page Up / Page Down** for long lists.
-3. Press **Y** to apply the plan, **Esc** to go back, or **Q** to quit. APT may prompt for your sudo password.
+![Ubuntu desktop with the dotfiles installer in Ghostty, Vicinae window search, a Starship prompt and the right-side dock](screenshots/desktop.png)
 
-Setup checks installed commands, Debian packages, AppImages in the usual user folders and exact font family names. After installation, it verifies the software, handles selected GNOME extensions and copies missing configuration files. Existing files and symlinks are kept. If a download or installation fails, fix the reported problem and rerun the same selection. Completed installations are detected on the next run.
+Captured in a clean Ubuntu GNOME session with the repository settings and a sample project. The wallpaper is *Northan lights* by Hajime Mizuno from Ubuntu 24.04. The [desktop screenshot](screenshots/desktop.png) is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Installation profiles
+
+| Profile | Starting selection |
+| --- | --- |
+| Custom | An empty selection |
+| Minimal | Ghostty, Starship, Zsh & Bash, CLI Essentials |
+| Developer | Minimal plus Terminal tools, uv, Git & GitHub CLI, SourceGit, Cursor and VS Code |
+| Desktop | QuickBuds, Vicinae, GTK appearance, gestures, Bluetooth audio and the four GNOME extensions |
+| Full | All available choices, including fonts, optional helpers and services |
+
+Picking a profile replaces the current selection. You can change any item before review. Configuration-only mode limits every profile to choices with files to restore.
+
+![Developer profile with CLI Essentials selected, its upstream link and the estimated download size](screenshots/setup.png)
+
+| Key | Action |
+| --- | --- |
+| **↑ / ↓** or **J / K** | Browse choices and see selection, installation and file status |
+| **P** | Preview a profile, then press **Enter** to use it |
+| **/** | Search names, IDs and descriptions. Press **Enter** to browse results or **Esc** to clear the filter |
+| **Space** / **A** | Toggle one item / select or clear all visible matches. Hidden selections are kept |
+| **R** | View the highlighted item's [project links](packages/README.md#upstream-projects). Choose a link and press **Enter** to open it in your browser |
+| **Enter** | Review downloads, extension changes and file destinations. Use **Page Up / Page Down** to scroll |
+| **Y** / **Esc** / **Q** | Apply the reviewed plan / go back / quit |
+
+The download estimate uses pinned release sizes and the local APT cache. It counts shared downloads once and flags unknown sizes, including Git clones and npm installs. Extra dependencies resolved during installation can increase the total. During setup, the progress bar counts completed steps, including verification and file handling. APT may prompt for your sudo password.
+
+Setup checks installed commands, Debian packages, AppImages in the usual user folders and exact font family names. After installation, it verifies the software, handles selected GNOME extensions and copies missing configuration files. Existing files and symlinks are kept. If a step fails, fix the reported problem and rerun the same selection. Setup detects completed installations on the next run.
 
 | Command | Purpose |
 | --- | --- |
-| `python3 setup.py --list` | Read all 34 choices and their descriptions |
-| `python3 setup.py --plain` | Use the numbered text menu, accepting names or numbers |
+| `python3 setup.py --list` | Read all 34 descriptions and project links |
+| `python3 setup.py --plain` | Use the text menu. Enter a profile, search with `/text`, edit with `+name` or `-name`, then type `review` |
 | `python3 setup.py --config-only` | Restore files without software installation or GNOME changes |
 | `python3 setup.py --target "$(mktemp -d)"` | Try the file restore in a fresh temporary directory |
+
+Each setup choice has its own pixel-art icon. See the [full icon gallery](screenshots/icons.png).
 
 ## Applications and settings
 

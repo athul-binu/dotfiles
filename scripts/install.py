@@ -76,15 +76,15 @@ def plan_restore(rows, selected, target):
     return actions
 
 
-def restore(actions, target, *, apply):
+def restore(actions, target, *, apply, report=print):
     copied = 0
     for action in actions:
         source, dest = action.source, action.destination
         if action.keep or dest.is_symlink() or dest.exists():
-            print("skip  ", dest)
+            report("skip  ", dest)
             continue
         if not apply:
-            print("would copy", dest)
+            report("would copy", dest)
             continue
         check_destination(dest, target)
         data = render(source, target)
@@ -92,7 +92,7 @@ def restore(actions, target, *, apply):
         try:
             stream = dest.open("xb")
         except FileExistsError:
-            print("skip  ", dest)
+            report("skip  ", dest)
             continue
         try:
             with stream:
@@ -101,7 +101,7 @@ def restore(actions, target, *, apply):
         except (OSError, KeyboardInterrupt):
             dest.unlink(missing_ok=True)
             raise
-        print("copied", dest)
+        report("copied", dest)
         copied += 1
     return copied
 

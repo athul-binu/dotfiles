@@ -62,6 +62,20 @@ class SetupTest(unittest.TestCase):
         self.assertIn("Unknown", result.stdout)
         self.assertFalse(self.target.exists())
 
+    def test_plain_profile_search_and_edits_review_only_available_files(self):
+        result = self.run_setup("/git\n-shell\nreview\ny\n", "--plain", "--profile", "minimal")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Estimated download  0 B", result.stdout)
+        self.assertIn("100%", result.stdout)
+        self.assertTrue((self.target / ".config/starship.toml").is_file())
+        self.assertFalse((self.target / ".zshrc").exists())
+
+    def test_plain_invalid_edit_does_not_confirm_previous_selection(self):
+        result = self.run_setup("minimal\n+incorrect\nq\n", "--plain")
+        self.assertIn("Unknown selection", result.stdout)
+        self.assertNotIn("Apply this plan?", result.stdout)
+        self.assertFalse(self.target.exists())
+
     def test_external_symlink_blocks_entire_plan(self):
         self.target.mkdir()
         outside = self.target.parent / "outside"

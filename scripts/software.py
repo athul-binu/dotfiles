@@ -185,6 +185,44 @@ def apt_name(key):
     return FONT_PACKAGES.get(key, key)
 
 
+def apt_sizes(jobs):
+    """Read direct package sizes in one offline query. An incomplete cache is fine."""
+    packages = [apt_name(key) for key in jobs if apt_name(key)]
+    if not packages:
+        return {}
+    try:
+        result = subprocess.run(
+            ["apt-cache", "--no-all-versions", "show", *packages],
+            text=True, capture_output=True, timeout=3,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    sizes = {}
+    package = None
+    for line in result.stdout.splitlines():
+        if line.startswith("Package: "):
+            package = line[9:]
+        elif package and line.startswith("Size: ") and line[6:].isdigit():
+            sizes[package] = int(line[6:])
+        elif not line:
+            package = None
+    return sizes
+
+
+def download_size(jobs, missing_extensions, sizes):
+    """Return known direct download bytes and the number of unpriced sources."""
+    keys = set(jobs).union(missing_extensions)
+    keys.update(key + "-installer" for key in keys.intersection({"vicinae", "quickbuds"}))
+    total = unknown = 0
+    for key in keys:
+        size = ASSETS[key].get("bytes") if key in ASSETS else sizes.get(apt_name(key))
+        if size is None:
+            unknown += 1
+        else:
+            total += size
+    return total, unknown
+
+
 def describe(key):
     if key in EXTENSIONS:
         title, uuid, _ = EXTENSIONS[key]
@@ -211,11 +249,26 @@ def apt_install(packages):
     subprocess.run([*prefix, "apt-get", "install", "--no-remove", "-y", *packages], check=True)
 
 
-def install_jobs(jobs):
+@dataclass
+class Progress:
+    total: int
+    completed: int = 0
+
+    def advance(self, label, count=1):
+        self.completed += count
+        filled = 16 * self.completed // self.total
+        bar = "#" * filled + "-" * (16 - filled)
+        percent = 100 * self.completed // self.total
+        print(f"[{bar}] {percent:3}%  {self.completed}/{self.total}  {label}", flush=True)
+
+
+def install_jobs(jobs, progress=None):
     if not jobs:
         return
     ready = detect()
     missing = [key for key in jobs if key not in ready]
+    if progress and len(missing) < len(jobs):
+        progress.advance("Already installed", len(jobs) - len(missing))
     if not missing:
         return
     if platform.machine() != "x86_64" and any(k in ASSETS and k not in FONTS for k in missing):
@@ -226,7 +279,10 @@ def install_jobs(jobs):
             raise ValueError("The Ghostty package targets Ubuntu 24.04. Install Ghostty for this OS first.")
     apt_packages = [apt_name(k) for k in missing if apt_name(k)]
     if apt_packages:
+        print("Installing with APT · " + ", ".join(apt_packages), flush=True)
         apt_install(apt_packages)
+        if progress:
+            progress.advance("APT packages installed", len(apt_packages))
     prefix = Path.home() / ".local"
     for key in missing:
         if apt_name(key):
@@ -246,6 +302,8 @@ def install_jobs(jobs):
             (prefix / "bin").mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(prefix="dotfiles-") as tmp:
                 install_download(key, Path(tmp), prefix, apt_install)
+        if progress:
+            progress.advance(f"Installed {FONTS.get(key, key)}")
     unverified = set(missing).difference(detect())
     if unverified:
         raise ValueError("Check these installations before retrying: " + ", ".join(sorted(unverified)))
@@ -254,7 +312,18 @@ def install_jobs(jobs):
 def apply(plan, target):
     if plan.extensions and not all(shutil.which(tool) for tool in ("gnome-extensions", "gnome-shell", "gsettings")):
         raise ValueError("Run GNOME extension setup from a GNOME desktop session.")
-    install_jobs(plan.jobs)
+    # Verification is a separate step so a failed install never reaches 100%.
+    progress = Progress(len(plan.jobs) + bool(plan.jobs) + len(plan.extensions) + len(plan.files))
+    if plan.jobs:
+        install_jobs(plan.jobs, progress)
+        progress.advance("Software verified")
     for extension in plan.extensions:
+        title = EXTENSIONS[extension][0]
+        print(f"Setting up {title}", flush=True)
         install_extension(extension)
-    return install.restore(plan.files, target, apply=True)
+        progress.advance(f"Processed {title}")
+
+    def report(action, destination):
+        progress.advance(f"{action.strip()}  {destination.relative_to(target)}")
+
+    return install.restore(plan.files, target, apply=True, report=report)
