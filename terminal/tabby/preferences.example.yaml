@@ -1,0 +1,178 @@
+version: 8
+terminal:
+  colorScheme:
+    name: Abyssal Trench
+    foreground: '#B8CDD9'
+    background: '#06101A'
+    cursor: '#4FE3C1'
+    cursorAccent: '#06101A'
+    selection: '#0F273F'
+    selectionForeground: '#DCEBF3'
+    colors:
+    - '#0E1C29'
+    - '#E26A6A'
+    - '#52C79A'
+    - '#D4B25E'
+    - '#4A90C9'
+    - '#9179C9'
+    - '#3FBDC9'
+    - '#9DB4C2'
+    - '#47606F'
+    - '#F18787'
+    - '#74DCB2'
+    - '#E6CA7F'
+    - '#6DABDD'
+    - '#AB95DC'
+    - '#64D5DF'
+    - '#DCEBF3'
+  minimumContrastRatio: 8
+  copyOnSelect: true
+  bell: audible
+  bellFlashFrame: true
+  ligatures: true
+hotkeys:
+  toggle-window:
+  - Ctrl-Space
+  debug-save-state:
+  - Ctrl-Shift-Alt-1
+  debug-load-state:
+  - Ctrl-Shift-Alt-2
+  debug-copy-state:
+  - Ctrl-Shift-Alt-3
+  debug-paste-state:
+  - Ctrl-Shift-Alt-4
+  debug-save-output:
+  - Ctrl-Shift-Alt-5
+  debug-load-output:
+  - Ctrl-Shift-Alt-6
+  debug-copy-output:
+  - Ctrl-Shift-Alt-7
+  debug-paste-output:
+  - Ctrl-Shift-Alt-8
+  ctrl-c:
+  - Ctrl-C
+  copy:
+  - Ctrl-Shift-C
+  paste:
+  - Ctrl-Shift-V
+  - Shift-Insert
+  select-all:
+  - Ctrl-Shift-A
+  zoom-in:
+  - Ctrl-=
+  - Ctrl-Shift-=
+  zoom-out:
+  - Ctrl--
+  - Ctrl-Shift--
+  reset-zoom:
+  - Ctrl-0
+  home:
+  - Home
+  end:
+  - End
+  previous-word:
+  - Ctrl-Left
+  next-word:
+  - Ctrl-Right
+  delete-previous-word:
+  - Ctrl-Backspace
+  delete-line:
+  - Ctrl-Shift-Backspace
+  delete-next-word:
+  - Ctrl-Delete
+  search:
+  - Ctrl-Shift-F
+  pane-focus-all:
+  - Ctrl-Shift-I
+  focus-all-tabs:
+  - Ctrl-Alt-Shift-I
+  insert-new-line:
+  - Alt-Shift-Enter
+  scroll-to-top:
+  - Ctrl-PageUp
+  scroll-page-up:
+  - Alt-PageUp
+  scroll-up:
+  - Ctrl-Shift-Up
+  scroll-down:
+  - Ctrl-Shift-Down
+  scroll-page-down:
+  - Alt-PageDown
+  scroll-to-bottom:
+  - Ctrl-PageDown
+  settings:
+  - Ctrl-,
+  serial:
+  - Alt-K
+  new-tab:
+  - Ctrl-Shift-T
+  new-window:
+  - Ctrl-Shift-N
+  toggle-fullscreen:
+  - F11
+  close-tab:
+  - Ctrl-Shift-W
+  reopen-tab:
+  - Ctrl-Shift-Z
+  rename-tab:
+  - Ctrl-Shift-R
+  next-tab:
+  - Ctrl-Shift-Right
+  - Ctrl-Tab
+  previous-tab:
+  - Ctrl-Shift-Left
+  - Ctrl-Shift-Tab
+  move-tab-left:
+  - Ctrl-Shift-PageUp
+  move-tab-right:
+  - Ctrl-Shift-PageDown
+  rearrange-panes:
+  - Ctrl-Shift
+  explode-tab:
+  - Ctrl-Shift-.
+  combine-tabs:
+  - Ctrl-Shift-,
+  tab-1:
+  - Alt-1
+  tab-2:
+  - Alt-2
+  tab-3:
+  - Alt-3
+  tab-4:
+  - Alt-4
+  tab-5:
+  - Alt-5
+  tab-6:
+  - Alt-6
+  tab-7:
+  - Alt-7
+  tab-8:
+  - Alt-8
+  tab-9:
+  - Alt-9
+  tab-10:
+  - Alt-0
+  split-right:
+  - Ctrl-Shift-S
+  split-bottom:
+  - Ctrl-Shift-D
+  pane-nav-right:
+  - Ctrl-Alt-Right
+  pane-nav-down:
+  - Ctrl-Alt-Down
+  pane-nav-up:
+  - Ctrl-Alt-Up
+  pane-nav-left:
+  - Ctrl-Alt-Left
+  pane-nav-previous:
+  - Ctrl-Alt-[
+  pane-nav-next:
+  - Ctrl-Alt-]
+  pane-maximize:
+  - Ctrl-Alt-Enter
+  switch-profile:
+  - Ctrl-Alt-T
+  profile-selector:
+  - Ctrl-Shift-E
+  command-selector:
+  - Ctrl-Shift-P

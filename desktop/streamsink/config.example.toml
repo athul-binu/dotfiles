@@ -1,0 +1,7 @@
+port = 44080
+running = false
+stream_mode = "Both"
+clipboard = false
+ask_new_devices = true
+exclude = []
+allowed_ips = []

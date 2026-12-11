@@ -1,0 +1,102 @@
+{
+  "blur-my-shell": {
+    "sha256": "065d53b27dff3bbdd867deeab0316c030da7702c8c313c2a734d0eb05cf4f4a7",
+    "url": "https://extensions.gnome.org/download-extension/blur-my-shell@aunetx.shell-extension.zip?version_tag=78246"
+  },
+  "clipboard-indicator": {
+    "sha256": "687cb404f9540958ddb0c1de638970572cef73f22f016e5d6c6d6f5d4cd55f97",
+    "url": "https://extensions.gnome.org/download-extension/clipboard-indicator@tudmotu.com.shell-extension.zip?version_tag=70694"
+  },
+  "cursor": {
+    "sha256": "e033b435e9b7e89fb72bada31112166d2c7236bab5ff000c42ff006b7b828b23",
+    "url": "https://downloads.cursor.com/aptrepo/pool/stable/c/cu/cursor_3.33.38_amd64.deb"
+  },
+  "eza": {
+    "sha256": "35c70c5c43c29108075e58b893234c67ef585f0b53a7eaf8e9e7d4eec9f339b4",
+    "url": "https://github.com/eza-community/eza/releases/download/v0.23.5/eza_x86_64-unknown-linux-gnu.tar.gz"
+  },
+  "font-firacode": {
+    "sha256": "239395baf60c89b2eaf4862b6b09db0ef95605cd3e8eef51c00345822a81a665",
+    "url": "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/FiraCode.zip"
+  },
+  "font-geist": {
+    "sha256": "d1d0044f445342e257e83689207d38c0ebb027906b37f353d31ffb773af13232",
+    "url": "https://github.com/vercel/geist-font/releases/download/v1.10.0/geist-font-v1.10.0.zip"
+  },
+  "font-geist-nf": {
+    "sha256": "4799a6c340f3993cea7f59c256c723afb3e70233471ea9042d92f153b87ef83e",
+    "url": "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/GeistMono.zip"
+  },
+  "font-maple": {
+    "sha256": "59098b87c895d871635d37680e88000ae2b2b25b55428195b228ec589e35fb89",
+    "url": "https://github.com/subframe7536/maple-font/releases/download/v7.9/MapleMono-NF.zip"
+  },
+  "fzf": {
+    "sha256": "0d6640f83582d991cf429754baad64b07e3a4e439a6019670f4b91da1314141c",
+    "url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_amd64.tar.gz"
+  },
+  "ghostty": {
+    "sha256": "478d440153ef544426418efc7d6d8901715359f452c46be29071901a94b8cd47",
+    "url": "https://github.com/mkasberg/ghostty-ubuntu/releases/download/1.3.1-0-ppa2/ghostty_1.3.1-0.ppa2_amd64_24.04.deb"
+  },
+  "hidetopbar": {
+    "sha256": "525fb2dfa8380ed9f8e37ad14959dddf7086082ab0e99abea7f2cd57bbb73e74",
+    "url": "https://extensions.gnome.org/download-extension/hidetopbar@mathieu.bidon.ca.shell-extension.zip?version_tag=78172"
+  },
+  "localsend": {
+    "sha256": "f2cc2d1f8a2542799576e4c1cc61ed1f35c6a7dba2f375870e8500eab6fbfe66",
+    "url": "https://github.com/localsend/localsend/releases/download/v1.19.0/LocalSend-1.19.0-linux-x86-64.deb"
+  },
+  "macro-deck": {
+    "sha256": "539bb60fd740c3f3695d06a3a9962b2dcadbb262adbac31cebba5d156365feb0",
+    "url": "https://github.com/Macro-Deck-App/Macro-Deck/releases/download/v3.1.2/macro-deck_3.1.2_amd64.deb"
+  },
+  "ollama": {
+    "sha256": "cd138f8e33433ad7d5c227859e7dc04f6333e69fb1ad1729da5d972602064d7b",
+    "url": "https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-linux-amd64.tar.zst"
+  },
+  "openbar": {
+    "sha256": "dc2ea39777a7335b87972ecb0bfe839f655df030ed64c0cf430409b5cb392f32",
+    "url": "https://extensions.gnome.org/download-extension/openbar@neuromorph.shell-extension.zip?version_tag=65598"
+  },
+  "quickbuds": {
+    "sha256": "94e0eb060eb1e928ea9b62a14497cf5d79289e0c7d14f209a578981efb93e977",
+    "url": "https://github.com/spizganed/QuickBuds/releases/download/v6.5.1/QuickBuds-linux-x64.AppImage"
+  },
+  "quickbuds-installer": {
+    "sha256": "76b28311decf98ccb37d5d5cac1e18f35061b28b64f2cc772de41f34c18d6b4e",
+    "url": "https://raw.githubusercontent.com/spizganed/QuickBuds/v6.5.1/scripts/install-linux.sh"
+  },
+  "rex": {
+    "sha256": "5edbd023e837b88cc376b547ac0c8408091930ba61cb941e5b429da1e22a19ac",
+    "url": "https://blob.superlogical.com/download/rex/stable/fd6318a2a8b1aeb29f554dc25d55aaaa8febbdb0/rex-linux-amd64.tar.gz"
+  },
+  "sourcegit": {
+    "sha256": "f935d1d65c6ecc947c1d4e49f8853907f6cb83f3d1f9bad3bebe593dfad421b7",
+    "url": "https://github.com/sourcegit-org/sourcegit/releases/download/v2026.25/sourcegit_2026.25-1_amd64.deb"
+  },
+  "starship": {
+    "sha256": "fbb1a6b10f148b0cc7a174601430d0f29b80df2a115f2ab2cfc3b1c744df0e04",
+    "url": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-unknown-linux-musl.tar.gz"
+  },
+  "uv": {
+    "sha256": "7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595",
+    "url": "https://github.com/astral-sh/uv/releases/download/0.13.14/uv-x86_64-unknown-linux-gnu.tar.gz"
+  },
+  "vicinae": {
+    "sha256": "7d389d5ec95efcd280a59bb7bb93b2edf568ce08345f78c7862901f42ddb307b",
+    "url": "https://github.com/vicinaehq/vicinae/releases/download/v0.31.0/Vicinae-x86_64.AppImage"
+  },
+  "vicinae-installer": {
+    "sha256": "481ed1287e0b79655d81a09e1fd1fddef4cb454461da47d610e52bdc5c9997fd",
+    "url": "https://raw.githubusercontent.com/vicinaehq/vicinae/v0.31.0/scripts/install.sh"
+  },
+  "vscode": {
+    "sha256": "62f0f3444fd6da00b5cbb5112e35c32d974913be7d19aa9c3b42eafc20dd706e",
+    "url": "https://vscode.download.prss.microsoft.com/dbazure/download/stable/c1c08d4bc39acf595a956a93846b9cd257d466af/code_1.150.0-1796795979_amd64.deb"
+  },
+  "zyntaxai": {
+    "sha256": "65fb22fd20c2a78f8f80e1932e81a05e4c2f1d3e765c544e987301ea3e6bd296",
+    "url": "https://github.com/TheHolyOneZ/ZyntaxAI/releases/download/v1.0.3/zyntaxai-linux-x86_64.zip"
+  }
+}

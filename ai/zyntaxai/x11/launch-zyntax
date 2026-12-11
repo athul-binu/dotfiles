@@ -1,0 +1,6 @@
+#!/bin/sh
+zyntax_directory="$HOME/.local/libexec/zyntaxai"
+zyntax_shim="$zyntax_directory/zyntax-preview-scale.so"
+ZYNTAXAI_PREVIEW_PRELOAD="$zyntax_shim" \
+LD_PRELOAD="$zyntax_shim${LD_PRELOAD:+:$LD_PRELOAD}" \
+exec "$zyntax_directory/zyntax" "$@"

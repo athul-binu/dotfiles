@@ -1,0 +1,103 @@
+#!/usr/bin/python3
+"""Open a configured Cursor workspace and request its existing startup task."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+CONFIG = Path.home() / ".config/macro-deck/projects.local.json"
+if not CONFIG.is_file():
+    sys.exit(f"Create {CONFIG} with a project name, folder and task first.")
+PROJECTS = json.loads(CONFIG.read_text())
+
+
+def nvm_bin(workspace):
+    nvm_dir = Path(os.environ.get("NVM_DIR") or Path.home() / ".nvm")
+    if not (nvm_dir / "nvm.sh").is_file():
+        return None
+    version = (workspace / ".nvmrc").read_text().strip() if (workspace / ".nvmrc").is_file() else "default"
+    command = 'export NVM_DIR="$1"; . "$NVM_DIR/nvm.sh" --no-use && nvm which "$2"'
+    result = subprocess.run(
+        ["/usr/bin/bash", "--noprofile", "--norc", "-c", command, "nvm", str(nvm_dir), version],
+        cwd=workspace, capture_output=True, text=True, check=True, timeout=10,
+    )
+    node = Path(result.stdout.strip())
+    if not node.is_absolute() or not os.access(node.parent / "npm", os.X_OK):
+        raise FileNotFoundError("The selected NVM version has no npm executable.")
+    return str(node.parent)
+
+
+def developer_path(workspace):
+    marker = b"\x00MACRO_DECK_SHELL_PATH\x00"
+    shell_env = {**os.environ, "VSCODE_RESOLVING_ENVIRONMENT": "1"}
+    result = subprocess.run(
+        ["/usr/bin/zsh", "-lic", 'printf "\\000MACRO_DECK_SHELL_PATH\\000%s\\000" "$PATH"'],
+        cwd=workspace, env=shell_env, capture_output=True, check=True, timeout=12,
+    )
+    if marker not in result.stdout:
+        raise RuntimeError("The normal shell did not report its PATH.")
+    shell_path = os.fsdecode(result.stdout.split(marker)[-1].split(b"\x00", 1)[0])
+    paths = [nvm_bin(workspace), *shell_path.split(os.pathsep)]
+    return os.pathsep.join(dict.fromkeys(entry for entry in paths if entry and os.path.isabs(entry)))
+
+
+def atomic_write(path, value):
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as stream:
+        temp = Path(stream.name)
+        stream.write(value)
+    try:
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def workspace_environment(workspace):
+    data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    requests = data_home / "macro-deck-cursor"
+    requests.mkdir(mode=0o700, parents=True, exist_ok=True)
+    key = hashlib.sha256(str(workspace).encode()).hexdigest()
+    shell_path = developer_path(workspace)
+    saved_path = requests / f"{key}.env"
+    if not saved_path.is_file() or saved_path.read_text() != shell_path:
+        atomic_write(saved_path, shell_path)
+    return requests, key, shell_path
+
+
+def run_project(project):
+    folder, task = PROJECTS[project]
+    workspace = Path(folder).expanduser().resolve(strict=True)
+    if not (workspace / ".vscode/tasks.json").is_file():
+        raise FileNotFoundError(f"Cursor tasks file is missing for {project}.")
+    requests, key, shell_path = workspace_environment(workspace)
+    payload = {"workspace": str(workspace), "task": task,
+               "expiresAt": int(time.time() * 1000) + 120_000}
+    atomic_write(requests / f"{key}.json", json.dumps(payload))
+    environment = {**os.environ, "PATH": shell_path}
+    subprocess.run(["cursor", "--classic", "--preserve-env", str(workspace)],
+                   env=environment, check=True, timeout=30)
+
+
+def main():
+    if sys.argv[1:] == ["--refresh-environment"]:
+        for folder, _ in PROJECTS.values():
+            workspace_environment(Path(folder).expanduser().resolve(strict=True))
+        return
+    if len(sys.argv) != 2 or sys.argv[1] not in PROJECTS:
+        sys.exit("Choose a configured project: " + ", ".join(sorted(PROJECTS)))
+    project = sys.argv[1]
+    try:
+        run_project(project)
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        message = f"{project}: {error}"
+        subprocess.run(["/usr/bin/notify-send", "Macro Deck could not open the project", message],
+                       check=False, timeout=3)
+        sys.exit(message)
+
+
+if __name__ == "__main__":
+    main()

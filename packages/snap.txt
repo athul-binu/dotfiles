@@ -1,0 +1,4 @@
+firefox
+spotify
+telegram-desktop
+todoist

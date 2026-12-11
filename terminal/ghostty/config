@@ -1,0 +1,60 @@
+# Ghostty Configuration
+# Reload with Ctrl+Shift+,
+
+# ===== Theme =====
+theme = Abyssal Trench
+
+# ===== Font =====
+font-family = GeistMono Nerd Font
+font-size = 13
+
+# ===== Window =====
+window-theme = ghostty
+window-titlebar-foreground = #B8CDD9
+gtk-custom-css = @@HOME@@/.config/ghostty/style.css
+window-padding-x = 12
+window-padding-y = 10
+background-opacity = 0.82
+background-blur = true
+
+# ===== Cursor =====
+cursor-style = bar
+cursor-style-blink = false
+
+# ===== Performance =====
+gtk-single-instance = true
+
+# ===== Shell Integration =====
+shell-integration = detect
+
+# ===== Misc =====
+copy-on-select = clipboard
+confirm-close-surface = false
+
+# ===== Claude Code =====
+# Shift+Enter for multi-line input
+keybind = shift+enter=text:\n
+
+# Split navigation (vim-style)
+keybind = ctrl+h=goto_split:left
+keybind = ctrl+j=goto_split:bottom
+keybind = ctrl+k=goto_split:top
+keybind = ctrl+l=goto_split:right
+
+# Quick splits
+keybind = ctrl+shift+d=new_split:right
+keybind = ctrl+shift+s=new_split:down
+
+# Split management
+keybind = ctrl+shift+e=equalize_splits
+keybind = ctrl+shift+f=toggle_split_zoom
+
+# Tab navigation
+keybind = ctrl+shift+arrow_left=previous_tab
+keybind = ctrl+shift+arrow_right=next_tab
+
+# Quick terminal (global toggle — summon Ghostty from anywhere)
+keybind = global:ctrl+grave_accent=toggle_quick_terminal
+
+# Avoid io_uring idle waits inflating Linux I/O pressure readings.
+async-backend = epoll

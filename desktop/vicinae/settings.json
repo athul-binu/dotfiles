@@ -1,0 +1,44 @@
+{
+  "$schema": "https://vicinae.com/schemas/config.json",
+  "font": {
+    "normal": {
+      "family": "Geist Mono"
+    }
+  },
+  "theme": {
+    "dark": {
+      "name": "catppuccin-mocha",
+      "icon_theme": "Ubuntu-Mono-Light"
+    }
+  },
+  "launcher_window": {
+    "rounding": 10
+  },
+  "providers": {
+    "snippets": {
+      "preferences": {
+        "enabled": true,
+        "undo": true,
+        "layout": "",
+        "prePasteDelay": "0",
+        "keyDelay": "2"
+      }
+    },
+    "ai": {
+      "preferences": {
+        "providers": {
+          "antigravity": {
+            "type": "antigravity",
+            "fields": {}
+          },
+          "codex": {
+            "type": "codex",
+            "fields": {}
+          }
+        },
+        "defaultModel": "codex:gpt-6.2-sol",
+        "enableTools": true
+      }
+    }
+  }
+}

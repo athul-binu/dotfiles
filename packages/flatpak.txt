@@ -1,0 +1,5 @@
+com.github.tchx84.Flatseal
+it.mijorus.gearlever
+net.sonobus.SonoBus
+org.gnome.Todo
+org.libreoffice.LibreOffice

@@ -1,0 +1,12 @@
+[Unit]
+Description=LocalSend Auto-Copy Received Text and Images to Clipboard
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u %h/.local/bin/localsend-autocopy.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

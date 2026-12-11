@@ -1,0 +1,2 @@
+# User-installed programs.
+export PATH="$HOME/.local/bin:$PATH"

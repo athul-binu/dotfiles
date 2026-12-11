@@ -1,0 +1,15 @@
+{
+  "Theme": "Default",
+  "DefaultFontSize": 13,
+  "EditorFontSize": 13,
+  "EditorTabWidth": 4,
+  "Use24Hours": true,
+  "UseSideBySideDiff": false,
+  "UseSyntaxHighlighting": false,
+  "EnableDiffViewWordWrap": false,
+  "UseSystemWindowFrame": false,
+  "ShowTagsInGraph": true,
+  "ShowLocalChangesByDefault": false,
+  "UseCompactBranchNamesInGraph": true,
+  "UseTwoColumnsLayoutInHistories": false
+}

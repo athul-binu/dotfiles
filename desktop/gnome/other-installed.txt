@@ -1,0 +1,6 @@
+claude-code-usage@haletran.com
+dash2dock-lite@icedman.github.com
+InternetSpeedMeter@alshakib.dev
+kill_ports@stasrusnak.github.com
+task-widget@juozasmiskinis.gitlab.io
+user-theme@gnome-shell-extensions.gcampax.github.com

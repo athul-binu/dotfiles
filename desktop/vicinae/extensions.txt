@@ -1,0 +1,3 @@
+store.vicinae.fuzzy-files
+store.vicinae.it-tools
+store.vicinae.process-manager

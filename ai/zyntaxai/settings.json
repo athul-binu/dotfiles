@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "hotkey": "Ctrl+Shift+Space",
+  "personaId": "codex-prompt",
+  "languageTag": "auto",
+  "translate": false,
+  "speed": "normal",
+  "activeProvider": "gemini",
+  "behavior": {
+    "inputSource": "selection",
+    "outputMode": "review",
+    "minimizeToTray": true,
+    "showNotifications": true,
+    "playSound": true,
+    "autoCopyFixed": false,
+    "keepHistory": true
+  },
+  "appearance": {
+    "theme": "system",
+    "opacity": 100
+  },
+  "customPersonas": [
+    {
+      "id": "english-prompt-proofreading",
+      "name": "English prompt proofreading",
+      "instruction": "Edit the writer's English in place. Preserve the speaker, the listener, the meaning and all technical names. Keep I, me, my, we, our, you and your in the same grammatical person as the source. Capitalize the first word and I. Correct verb forms: after does, use the base verb. Example input: does my phone needs charging? Example output: Does my phone need charging? Example input: i checks my email each day. Example output: I check my email each day. Return only the edited input.",
+      "builtin": false
+    },
+    {
+      "id": "codex-prompt",
+      "name": "Codex Prompt",
+      "instruction": "Rewrite the draft as a complete, goal-first request for Codex. For long tasks, start with ## Goal and put all text under Markdown headings. Use ## Steps for procedure, ## Report for requested reporting, and ## Scope for limits. Omit empty sections. Use numbered Markdown steps for ordered actions. In Report and Scope, start each item with a dash and a space even if there is only one item. Keep short requests in plain text. Formatting exception: add or change line breaks, indentation, and list markers to create the requested Markdown. Preserve every original action, condition, expected result, check, and limit. Copy exact names, shortcuts, paths, commands, error text, and values. Keep the original order and dependencies. In Steps, place each check with the steps it belongs to, before the instruction to repeat them. Repeat all those steps and checks with the new setting in place of the original setting. Keep independent follow-ups after the repeat. Keep test-only and no-code-changes limits explicit. Add no tasks or facts. Return only the ready-to-send prompt.",
+      "builtin": false
+    }
+  ],
+  "providers": [
+    {
+      "id": "gemini",
+      "baseUrl": null,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "openAiCompatible",
+      "baseUrl": null,
+      "model": "gpt-4o-mini"
+    },
+    {
+      "id": "ollama",
+      "baseUrl": null,
+      "model": "gemma3:1b"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+docker
+git
+node
+npm
+sudo
+zsh-autosuggestions
+zsh-syntax-highlighting

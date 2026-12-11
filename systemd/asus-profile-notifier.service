@@ -1,0 +1,12 @@
+[Unit]
+ConditionPathExists=/sys/firmware/acpi/platform_profile
+Description=ASUS Profile Change Notifier
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/asus-profile-notifier.sh
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

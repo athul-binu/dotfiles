@@ -1,0 +1,23 @@
+/* Abyssal Trench frosted glass headerbar & tabs */
+headerbar {
+  background-color: rgba(6, 16, 26, 0.82);
+  background-image: none;
+  color: #B8CDD9;
+  box-shadow: none;
+  border-bottom: 1px solid rgba(63, 189, 201, 0.14);
+}
+
+headerbar:backdrop {
+  background-color: rgba(6, 16, 26, 0.82);
+  color: #9DB4C2;
+}
+
+tabbar tabbox {
+  background-color: rgba(6, 16, 26, 0.82);
+  background-image: none;
+}
+
+tabbar tab:selected {
+  background-color: rgba(15, 39, 63, 0.85);
+  color: #DCEBF3;
+}

@@ -1,0 +1,9 @@
+[diff]
+    context = 3
+    tool = araxis
+[merge]
+    tool = meld
+[alias]
+    weekreport = !sh ~/.git-weekreport.sh
+[include]
+    path = ~/.gitconfig.local

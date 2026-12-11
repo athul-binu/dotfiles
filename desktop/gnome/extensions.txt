@@ -1,0 +1,16 @@
+blur-my-shell@aunetx
+clipboard-indicator@tudmotu.com
+cronomix@zagortenay333
+ding@rastersoft.com
+display-brightness-ddcutil@themightydeity.github.com
+gestureImprovements@gestures
+gsconnect@andyholmes.github.io
+hidetopbar@mathieu.bidon.ca
+impatience@gfxmonk.net
+live-lockscreen@nick-redwill
+openbar@neuromorph
+panel-workspace-scroll@polymeilex.github.io
+spotify-controls@Sonath21
+tiling-assistant@ubuntu.com
+ubuntu-appindicators@ubuntu.com
+ubuntu-dock@ubuntu.com

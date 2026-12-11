@@ -1,0 +1,13 @@
+@augmentcode/auggie@0.5.1
+@google/gemini-cli@0.72.1
+@gsd-build/sdk@0.1.0
+@openai/codex@0.146.0
+@saleor/cli@1.42.0
+eas-cli@18.0.5
+get-shit-done-cc@1.32.0
+gsd-pi@2.59.0
+hyperframes@0.9.107
+opencode-ai@0.11.1
+pnpm@10.12.1
+sass@1.84.0
+serve@14.2.4

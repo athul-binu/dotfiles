@@ -1,0 +1,17 @@
+export PATH="$HOME/.local/bin:$PATH"
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH:$ANDROID_HOME/tools"
+
+if [[ -r "$HOME/.bash_env" ]]; then
+    export BASH_ENV="$HOME/.bash_env"
+    source "$BASH_ENV"
+fi
+[[ -s "$NVM_DIR/bash_completion" && -n "$NVM_DIR" ]] && source "$NVM_DIR/bash_completion"
+[[ -r "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"
+if command -v starship >/dev/null; then
+    eval "$(starship init bash)"
+fi
+if [[ -r "$HOME/.bashrc.local" ]]; then
+    source "$HOME/.bashrc.local"
+fi
