@@ -32,6 +32,7 @@ REQUIREMENTS = {
     "shell": ("bash", "zsh", "git", "eza", "fzf", "zoxide", "oh-my-zsh",
               "zsh-autosuggestions", "zsh-syntax-highlighting"),
     "tools": ("htop", "neofetch", "micro"),
+    "cli-essentials": ("bat", "fd-find", "ripgrep"),
     "vicinae": ("vicinae", "font-geist"),
     "gtk": (),
     "gestures": ("touchegg", "xbindkeys", "xdotool", "diodon"),
@@ -56,7 +57,9 @@ CLI = {
     "vscode": "code", "zyntaxai": "zyntax", "macro-deck": "MacroDeck",
     "lunel": "lunel-cli", "nodejs": "node", "inotify-tools": "inotifywait",
     "libnotify-bin": "notify-send", "fontconfig": "fc-list", "dconf-cli": "dconf",
+    "fd-find": "fd", "ripgrep": "rg",
 }
+ALTERNATE_COMMANDS = {"bat": ("batcat",), "fd-find": ("fdfind",)}
 DEB_IDS = {
     "vscode": "code", "zyntaxai": "zyntax-ai", "localsend": "localsend",
     "macro-deck": "macro-deck", "sourcegit": "sourcegit", "cursor": "cursor", "ghostty": "ghostty",
@@ -105,7 +108,8 @@ def detect():
     for key in keys | {"curl", "fontconfig", "dconf-cli"}:
         if key in ZSH_REPOS or key in FONTS or key in ("python3-pil", "rex"):
             continue
-        if on_path(CLI.get(key, key)) or DEB_IDS.get(key) in ready:
+        commands = (CLI.get(key, key), *ALTERNATE_COMMANDS.get(key, ()))
+        if DEB_IDS.get(key) in ready or any(on_path(command) for command in commands):
             ready.add(key)
     for key in ZSH_REPOS:
         marker = "oh-my-zsh.sh" if key == "oh-my-zsh" else key + ".plugin.zsh"

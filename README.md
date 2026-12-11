@@ -10,7 +10,9 @@ Run [setup.py](setup.py) from this repository as your regular user. The software
 python3 setup.py
 ```
 
-![Dotfiles picker in Ghostty showing the SourceGit preferences and selected applications](screenshots/setup.png)
+![Dotfiles picker in Ghostty showing the pixel-art CLI Essentials icon](screenshots/setup.png)
+
+Each setup choice has its own pixel-art icon in the details pane. See the [full icon gallery](screenshots/icons.png).
 
 1. Browse with **↑ / ↓** or **J / K**. Press **Space** to toggle an item or **A** to select or clear everything.
 2. Press **Enter** to review missing software, fonts, extension changes and file destinations. Use **Page Up / Page Down** for long lists.
@@ -20,14 +22,14 @@ Setup checks installed commands, Debian packages, AppImages in the usual user fo
 
 | Command | Purpose |
 | --- | --- |
-| `python3 setup.py --list` | Read all 33 choices and their descriptions |
+| `python3 setup.py --list` | Read all 34 choices and their descriptions |
 | `python3 setup.py --plain` | Use the numbered text menu, accepting names or numbers |
 | `python3 setup.py --config-only` | Restore files without software installation or GNOME changes |
 | `python3 setup.py --target "$(mktemp -d)"` | Try the file restore in a fresh temporary directory |
 
 ## Applications and settings
 
-The [software inventory](packages/README.md) explains download sources and the [font list](fonts/README.md) shows which families are included with each application. Some choices, such as uv, Rex and Lunel, install command-line tools without creating an account or copying session data.
+See the [software inventory](packages/README.md) for install methods and [upstream project links](packages/README.md#upstream-projects). The [font list](fonts/README.md) shows which families are included with each application. Some choices, such as uv, Rex and Lunel, install command-line tools without creating an account or copying session data.
 
 | Choice | What it does | Setup details |
 | --- | --- | --- |
@@ -45,6 +47,7 @@ The [software inventory](packages/README.md) explains download sources and the [
 | [vscode](editors/vscode/) | Configures Visual Studio Code | Preferences, UI styling, keybindings and external terminal integration |
 | [zyntaxai](ai/README.md) | Rewrites selected text with a review step | Proofreading and Codex Prompt personas, provider choices and hotkey |
 | [tools](terminal/) | Monitors processes, shows system information and edits text in the terminal | htop, Neofetch and Micro settings |
+| [CLI Essentials](packages/README.md#terminal-choices-and-optional-tools) | Reads files, finds paths and searches text | Installs bat, fd, and ripgrep when missing |
 | [gtk](desktop/gtk-3.0/) | Customizes desktop application colors | GTK 3 and GTK 4 stylesheets |
 | [gestures](desktop/touchegg/) | Maps touchpad gestures and keyboard shortcuts | Touchégg and XBindKeys configuration |
 | [audio](desktop/wireplumber/) | Controls Bluetooth audio profile switching | A WirePlumber configuration fragment |

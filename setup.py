@@ -12,6 +12,7 @@ import textwrap
 
 from scripts import install, software
 from scripts.gnome import EXTENSIONS
+from scripts.pixel_art import PixelArt
 
 
 # Keys match the restore manifest or an install-only choice.
@@ -21,6 +22,7 @@ GROUPS = {
         "starship": ("Starship", "A two-line shell prompt showing the current directory, Git status and language versions in the Chroma Divider palette."),
         "shell": ("Zsh & Bash", "Startup files, eza aliases and integrations for Oh My Zsh, fzf, zoxide, NVM, Bun and Android SDK tools."),
         "tools": ("Terminal tools", "Monitor processes with htop, show system details with Neofetch and edit text with Micro."),
+        "cli-essentials": ("CLI Essentials", "Read files with bat, find paths with fd, and search text with ripgrep. Ubuntu installs these as batcat, fdfind and rg."),
         "uv": ("uv", "Manage Python projects, virtual environments and tools. Includes the uvx command."),
     },
     "Desktop": {
@@ -153,6 +155,7 @@ class Menu:
         self.target = target
         self.ready = ready
         self.colors = palette()
+        self.art = PixelArt(bool(self.colors["text"]))
         self.selected = set()
         self.cursor = 0
         self.top = 0
@@ -257,7 +260,10 @@ class Menu:
                 self.put(y + i + 1, x, f"+ {len(details) - i} more in review", "muted")
                 break
             self.put(y + i + 1, x, line, color)
-        if self.selected and y + len(details) < self.height - 7:
+        show_selection = self.selected and y + len(details) < self.height - 7
+        self.art.draw_in_pane(self.window, active, y + len(details) + 2,
+                              self.height - (7 if show_selection else 4), x, self.width - 3)
+        if show_selection:
             selected_paths = [self.target / rel for name, _, rel in self.rows if name in self.selected]
             kept = sum(path.is_symlink() or path.exists() for path in selected_paths)
             self.put(self.height - 6, x, "SELECTION", "violet", True)

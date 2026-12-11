@@ -18,8 +18,17 @@ class SoftwareTests(unittest.TestCase):
 
     def test_user_requested_options_are_available(self):
         output = subprocess.check_output([sys.executable, "-B", install.ROOT / "setup.py", "--list"], text=True)
-        for name in ("QuickBuds", "SourceGit", "uv", "Blur My Shell", "Open Bar", "Maple Mono NF"):
+        for name in ("QuickBuds", "SourceGit", "uv", "CLI Essentials", "Blur My Shell", "Open Bar", "Maple Mono NF"):
             self.assertIn(name, output)
+
+    def test_cli_essentials_deduplicates_existing_tools(self):
+        commands = {"batcat", "rg"}
+        with patch.object(software.shutil, "which", return_value=None), \
+             patch.object(software, "on_path", side_effect=commands.__contains__):
+            detected = software.detect()
+        self.assertEqual(software.plan_jobs({"cli-essentials"}, detected), ["fd-find"])
+        self.assertEqual(software.plan_jobs({"cli-essentials"}, set()),
+                         ["bat", "fd-find", "ripgrep"])
 
     def test_one_module_skips_existing_app_and_font(self):
         self.assertEqual(software.plan_jobs({"cursor"}, {"cursor", "font-maple"}), [])
