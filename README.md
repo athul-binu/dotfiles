@@ -12,7 +12,7 @@ Run [setup.py](setup.py) from this repository as your regular user. Software ins
 python3 setup.py
 ```
 
-Press **P** to pick a profile, or choose modules individually. Press **Enter** to review the plan and **Y** to apply it. You can start with a profile from the command line, for example `python3 setup.py --profile developer`.
+Press **Esc** to skip the opening ghost animation, or start typing to go straight to the picker. Press **P** to pick a profile, or choose modules individually. Press **Enter** to review the plan and **Y** to apply it. You can start with a profile from the command line, for example `python3 setup.py --profile developer`.
 
 ## Desktop showcase
 
@@ -24,27 +24,34 @@ Captured in a clean Ubuntu GNOME session with the repository settings and a samp
 
 | Profile | Starting selection |
 | --- | --- |
-| Custom | An empty selection |
+| Custom | Your most recent manual selection in this session. Starts empty |
 | Minimal | Ghostty, Starship, Zsh & Bash, CLI Essentials |
 | Developer | Minimal plus Terminal tools, uv, Git & GitHub CLI, SourceGit, Cursor and VS Code |
 | Desktop | QuickBuds, Vicinae, GTK appearance, gestures, Bluetooth audio and the four GNOME extensions |
 | Full | All available choices, including fonts, optional helpers and services |
 
-Picking a profile replaces the current selection. You can change any item before review. Configuration-only mode limits every profile to choices with files to restore.
+Picking a profile replaces the current selection. Return to **Custom** to recover your last manual picks. You can change any item before review. Configuration-only mode limits every profile to choices with files to restore.
 
-![Developer profile with CLI Essentials selected, its upstream link and the estimated download size](screenshots/setup.png)
+![Developer profile with the headphone ghost, installation status and download sizes](screenshots/setup.png)
+
+**Ready** means all requirements are present, **Mixed** means some are present and **New** means all are missing. For file-only choices these labels refer to existing configuration files. In small terminals, highlight an item to see its download estimate.
 
 | Key | Action |
 | --- | --- |
 | **↑ / ↓** or **J / K** | Browse choices and see selection, installation and file status |
+| **← / →** | Collapse or expand the current category |
+| **S** | Show only selected choices, or return to the full list |
+| **?** | Open or close keyboard help |
 | **P** | Preview a profile, then press **Enter** to use it |
-| **/** | Search names, IDs and descriptions. Press **Enter** to browse results or **Esc** to clear the filter |
+| **/** | Search names, commands, categories and descriptions. Try `gh`, `rg` or `batcat`. Use **↑ / ↓** to move straight to a result and **Esc** to clear the search |
 | **Space** / **A** | Toggle one item / select or clear all visible matches. Hidden selections are kept |
 | **R** | View the highlighted item's [project links](packages/README.md#upstream-projects). Choose a link and press **Enter** to open it in your browser |
-| **Enter** | Review downloads, extension changes and file destinations. Use **Page Up / Page Down** to scroll |
+| **Enter** | Review each download, the choices that require it, extension changes and file destinations. Use **Page Up / Page Down** to scroll |
 | **Y** / **Esc** / **Q** | Apply the reviewed plan / go back / quit |
 
-The download estimate uses pinned release sizes and the local APT cache. It counts shared downloads once and flags unknown sizes, including Git clones and npm installs. Extra dependencies resolved during installation can increase the total. During setup, the progress bar counts completed steps, including verification and file handling. APT may prompt for your sudo password.
+Each estimate covers that choice on its own. The total counts shared downloads once. Setup reads pinned release sizes and the local APT cache. **?** in the size column means the size is unknown. A trailing **+** marks a partial estimate. Extra dependencies resolved during installation can increase the total.
+
+The ghost types during checks and direct downloads. The colored progress bars show transfer or setup progress. APT may prompt for your sudo password. On the results screen, press **D** for the itemized list of installed, skipped, copied and failed items, then **Enter** to close.
 
 Setup checks installed commands, Debian packages, AppImages in the usual user folders and exact font family names. After installation, it verifies the software, handles selected GNOME extensions and copies missing configuration files. Existing files and symlinks are kept. If a step fails, fix the reported problem and rerun the same selection. Setup detects completed installations on the next run.
 
@@ -77,7 +84,7 @@ See the [software inventory](packages/README.md) for install methods and [upstre
 | [vscode](editors/vscode/) | Configures Visual Studio Code | Preferences, UI styling, keybindings and external terminal integration |
 | [zyntaxai](ai/README.md) | Rewrites selected text with a review step | Proofreading and Codex Prompt personas, provider choices and hotkey |
 | [tools](terminal/) | Monitors processes, shows system information and edits text in the terminal | htop, Neofetch and Micro settings |
-| [CLI Essentials](packages/README.md#terminal-choices-and-optional-tools) | Reads files, finds paths and searches text | Installs bat, fd, and ripgrep when missing |
+| [CLI Essentials](packages/README.md#terminal-choices-and-optional-tools) | Browse files, search text and jump between directories | Installs bat, fd, ripgrep, eza, fzf and zoxide independently of Zsh & Bash |
 | [gtk](desktop/gtk-3.0/) | Customizes desktop application colors | GTK 3 and GTK 4 stylesheets |
 | [gestures](desktop/touchegg/) | Maps touchpad gestures and keyboard shortcuts | Touchégg and XBindKeys configuration |
 | [audio](desktop/wireplumber/) | Controls Bluetooth audio profile switching | A WirePlumber configuration fragment |

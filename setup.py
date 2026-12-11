@@ -13,7 +13,7 @@ import webbrowser
 
 from scripts import install, software
 from scripts.gnome import EXTENSIONS
-from scripts.pixel_art import PixelArt
+from scripts.screens import Screen, palette, startup, show_work, finish
 from scripts.projects import project_links
 
 
@@ -24,7 +24,7 @@ GROUPS = {
         "starship": ("Starship", "A two-line shell prompt showing the current directory, Git status and language versions in the Chroma Divider palette."),
         "shell": ("Zsh & Bash", "Startup files, eza aliases and integrations for Oh My Zsh, fzf, zoxide, NVM, Bun and Android SDK tools."),
         "tools": ("Terminal tools", "Monitor processes with htop, show system details with Neofetch and edit text with Micro."),
-        "cli-essentials": ("CLI Essentials", "Read files with bat, find paths with fd, and search text with ripgrep. Ubuntu installs these as batcat, fdfind and rg."),
+        "cli-essentials": ("CLI Essentials", "View files with bat, list with eza, search with fd, ripgrep and fzf, and jump with zoxide. Ubuntu uses batcat, fdfind and rg."),
         "uv": ("uv", "Manage Python projects, virtual environments and tools. Includes the uvx command."),
     },
     "Desktop": {
@@ -67,6 +67,7 @@ PROFILE_MODULES = {
     "Desktop": set(GROUPS["Desktop"]) | set(EXTENSIONS),
     "Full": set(MODULES),
 }
+GROUP_OF = {key: group for group, items in GROUPS.items() for key in items}
 ENTER = ("\n", "\r", curses.KEY_ENTER)
 
 
@@ -74,15 +75,32 @@ def profiles(names):
     return {name: keys.intersection(names) for name, keys in PROFILE_MODULES.items()}
 
 
+def search_text(key):
+    title, description = MODULES[key]
+    words = [key, title, description, GROUP_OF[key]]
+    for package in software.REQUIREMENTS.get(key, ()):
+        if package in software.FONTS:
+            continue
+        words.extend((package, software.CLI.get(package, package)))
+        words.extend(software.ALTERNATE_COMMANDS.get(package, ()))
+        if package == "eza":
+            words.append("ls")
+        if package == "zoxide":
+            words.extend(("cd", "z"))
+    return " ".join(words).casefold()
+
+
+SEARCH_TEXT = {key: search_text(key) for key in MODULES}
+
+
 def matches(names, query):
     terms = query.casefold().split()
-    result = []
-    for key in names:
-        title, description = MODULES[key]
-        text = f"{key} {title} {description}".casefold()
-        if all(term in text for term in terms):
-            result.append(key)
-    return result
+    # Short commands such as gh or rg should match complete words only.
+    patterns = []
+    for term in terms:
+        literal = re.escape(term)
+        patterns.append(re.compile(rf"\b{literal}\b" if len(term) <= 2 else literal))
+    return [key for key in names if all(pattern.search(SEARCH_TEXT[key]) for pattern in patterns)]
 
 
 def estimate(jobs, extensions, ready, sizes):
@@ -115,11 +133,18 @@ def show_list(names, query=""):
                 print(f"      {label}  {url}")
 
 
-def review_rows(plan, target):
+def review_rows(plan, target, sizes):
+    """Break the total into unique downloads and identify their requesting modules."""
     for job in plan.jobs:
-        yield "Install", software.describe(job)
+        size = estimate([job], [], None, sizes)
+        item = f"{software.describe(job)} · {size}"
+        parents = [MODULES[key][0] for key in plan.required_by.get(job, []) if key != job]
+        if parents:
+            item += " · for " + ", ".join(parents)
+        yield "Install", item
     for extension in plan.extensions:
-        yield "GNOME", software.describe(extension)
+        size = estimate([], [extension], plan.present, sizes)
+        yield "GNOME", f"{software.describe(extension)} · {size}"
     for action in plan.files:
         yield ("Keep" if action.keep else "Copy"), str(action.destination.relative_to(target))
 
@@ -167,16 +192,19 @@ def plain_menu(names, rows, target, ready, profile="Custom"):
                         selected.discard(key)
                     else:
                         selected.add(key)
+                choices["Custom"] = selected.copy()
                 continue
             selected = set(keys)
+            choices["Custom"] = selected.copy()
         if not selected:
             print("Choose a module first.")
             continue
         plan = software.make_plan(rows, selected, target, ready)
         print(summary(plan))
-        size = estimate(plan.jobs, plan.extensions, ready, software.apt_sizes(plan.jobs))
+        sizes = software.apt_sizes(plan.jobs)
+        size = estimate(plan.jobs, plan.extensions, ready, sizes)
         print(f"Estimated download  {size} (direct downloads only)")
-        for label, item in review_rows(plan, target):
+        for label, item in review_rows(plan, target, sizes):
             print(f"{label:8} {item}")
         if not plan.actionable:
             print("Everything selected is already present.")
@@ -188,29 +216,6 @@ def plain_menu(names, rows, target, ready, profile="Custom"):
             return None
 
 
-def palette():
-    # Match the cyan, lavender and apricot in the Starship divider.
-    plain = {"focus": curses.A_REVERSE, "mint": curses.A_BOLD, "violet": curses.A_BOLD,
-             "gold": curses.A_BOLD, "muted": curses.A_NORMAL, "text": curses.A_NORMAL}
-    if not curses.has_colors() or os.environ.get("NO_COLOR"):
-        return plain
-    curses.start_color()
-    if curses.COLORS < 256:
-        return plain
-    try:
-        curses.use_default_colors()
-    except curses.error:
-        return plain
-    colors = {}
-    for index, (role, fg, bg) in enumerate([
-        ("mint", 86, -1), ("violet", 141, -1), ("gold", 215, -1),
-        ("muted", 109, -1), ("text", -1, -1), ("focus", 231, 24),
-    ], 1):
-        curses.init_pair(index, fg, bg)
-        colors[role] = curses.color_pair(index)
-    return colors
-
-
 def scroll_offset(index, top, height, total):
     top = min(top, max(0, total - height))
     if index < top:
@@ -220,47 +225,64 @@ def scroll_offset(index, top, height, total):
     return top
 
 
-class Menu:
-    def __init__(self, window, rows, names, target, ready, profile="Custom"):
-        self.window = window
+class Menu(Screen):
+    def __init__(self, window, rows, names, target, ready, profile="Custom", *, sizes=None):
+        super().__init__(window, palette())
         self.rows = rows
         self.names = names
         self.target = target
         self.ready = ready
-        self.colors = palette()
-        self.art = PixelArt(bool(self.colors["text"]))
+        self.ghost_position = None
         self.profiles = profiles(names)
         self.selected = self.profiles[profile].copy()
         self.profile_index = None
         self.link_index = None
         self.query = ""
         self.searching = False
+        self.selected_only = False
+        self.collapsed = set()
+        self.help_open = False
         self.visible = names
-        self.sizes = software.apt_sizes(software.plan_jobs(names, ready)) if ready is not None else {}
+        if sizes is None:
+            sizes = software.apt_sizes(software.plan_jobs(names, ready)) if ready is not None else {}
+        self.sizes = sizes
+        self.files = {name: [] for name in names}
+        for name, _, relative in rows:
+            if name in self.files:
+                self.files[name].append(relative)
+        self.kept = {rel for paths in self.files.values() for rel in paths
+                     if (target / rel).exists() or (target / rel).is_symlink()}
+        self.jobs = {name: software.plan_jobs({name}, ready) if ready is not None else []
+                     for name in names}
+        self.states = {name: self.module_state(name) for name in names}
+        self.estimates = {name: estimate(self.jobs[name], {name} & EXTENSIONS.keys(), ready, sizes)
+                          for name in names}
         self.cursor = 0
         self.top = 0
         self.review = None
         self.review_top = 0
         self.message = ""
 
-    def put(self, y, x, value, color="text", bold=False):
-        available = self.width - x - 1
-        if available < 1 or not 0 <= y < self.height:
-            return
-        value = str(value).expandtabs(2)
-        if len(value) > available:
-            value = value[:available - 1] + "…"
-        try:
-            self.window.addstr(y, x, value, self.colors[color] | (curses.A_BOLD if bold else 0))
-        except curses.error:
-            # The terminal can resize between measuring and drawing.
-            pass
+    def module_state(self, name):
+        if self.ready is not None:
+            requirements = software.REQUIREMENTS.get(name, (name,))
+            if requirements:
+                if not self.jobs[name] and (name not in EXTENSIONS or name in self.ready):
+                    return "Ready"
+                return "Mixed" if self.ready.intersection(requirements) else "New"
+        files = self.files[name]
+        present = self.kept.intersection(files)
+        if not present:
+            return "New"
+        return "Ready" if len(present) == len(files) else "Mixed"
 
     def header(self):
         self.put(1, 2, "◆ dotfiles", "mint", True)
         self.put(1, 15, "Ubuntu", "muted")
         title = "Choose modules" if self.review is None else "Review setup"
-        if self.profile_index is not None:
+        if self.help_open:
+            title = "Keyboard help"
+        elif self.profile_index is not None:
             title = "Installation profiles"
         elif self.link_index is not None:
             title = "Project links"
@@ -272,10 +294,12 @@ class Menu:
 
     def shortcuts(self, actions):
         x = 2
+        used = sum(len(key) + len(label) + 1 for key, label in actions)
+        gap = min(3, max(1, (self.width - used - 4) // max(1, len(actions) - 1)))
         for key, label in actions:
             self.put(self.height - 2, x, key, "mint", True)
             self.put(self.height - 2, x + len(key) + 1, label)
-            x += len(key) + len(label) + (4 if self.width >= 82 else 3)
+            x += len(key) + len(label) + 1 + gap
 
     def link_menu(self):
         active = self.visible[self.cursor]
@@ -311,7 +335,7 @@ class Menu:
             self.link_index = min(len(links) - 1, max(0, self.link_index + direction))
 
     def profile_menu(self):
-        self.put(3, 2, "Pick a starting selection, then adjust it with Space.", "muted")
+        self.put(3, 2, "Choose a profile to replace the current selection.", "muted")
         for index, (name, keys) in enumerate(self.profiles.items()):
             focused = index == self.profile_index
             label = f"{'›' if focused else ' '} {name:11} {len(keys):2} items"
@@ -322,21 +346,40 @@ class Menu:
         size = estimate(jobs, keys.intersection(EXTENSIONS), self.ready, self.sizes)
         self.put(5, 28, f"{name} · {size}", "mint", True)
         if name == "Custom":
-            description = "Start with an empty selection."
+            description = "Restore your manual selection." if keys else "Start with an empty selection."
         elif name == "Full":
             description = "Select every available item, including optional helpers and services."
         else:
             description = ", ".join(MODULES[key][0] for key in self.names if key in keys)
         for i, line in enumerate(textwrap.wrap(description, self.width - 30)):
             self.put(7 + i, 28, line)
-        self.put(self.height - 4, 2, "Choosing a profile replaces the current selection.", "gold")
+        self.put(self.height - 4, 2, "Custom remembers your last manual selection.", "gold")
         self.shortcuts([("↑↓", "Move"), ("Enter", "Use profile"), ("Esc", "Back")])
 
-    def filter(self, query):
-        active = self.visible[self.cursor] if self.visible else None
+    def active(self):
+        return self.visible[self.cursor] if self.visible else None
+
+    def filter(self, query, *, focus=None):
+        previous = focus or self.active()
         self.query = query
-        self.visible = matches(self.names, query)
-        self.cursor = self.visible.index(active) if active in self.visible else 0
+        names = [key for key in self.names if not self.selected_only or key in self.selected]
+        self.visible = []
+        for key in matches(names, query):
+            heading = GROUP_OF[key]
+            if heading in self.collapsed and not query and not self.selected_only:
+                if heading not in self.visible:
+                    self.visible.append(heading)
+            else:
+                self.visible.append(key)
+        match = query.strip().casefold()
+        if match in self.visible:
+            self.cursor = self.visible.index(match)
+        elif previous in self.visible:
+            self.cursor = self.visible.index(previous)
+        elif query:
+            self.cursor = 0
+        else:
+            self.cursor = max(0, min(self.cursor, len(self.visible) - 1))
         self.top = 0
 
     def edit_search(self, key):
@@ -345,10 +388,32 @@ class Menu:
             self.searching = False
         elif key in ENTER or key in (curses.KEY_UP, curses.KEY_DOWN):
             self.searching = False
+            if self.visible and key not in ENTER:
+                self.move(1 if key == curses.KEY_DOWN else -1)
         elif key in ("\b", "\x7f", curses.KEY_BACKSPACE):
             self.filter(self.query[:-1])
         elif isinstance(key, str) and key.isprintable():
             self.filter(self.query + key)
+
+    def help(self):
+        rows = [
+            ("↑ ↓  J K", "Move · PgUp/PgDn scroll · Home/End jump"),
+            ("← →", "Fold or expand the current category"),
+            ("Space  A", "Toggle one / all visible items"),
+            ("P", "Choose a profile or return to Custom"),
+            ("/", "Search tools, descriptions and commands"),
+            ("S", "Show selected items only / show all"),
+            ("R", "Project links · Enter opens the selected URL"),
+            ("Enter  Y", "Review the plan / apply from review"),
+            ("Esc  Q", "Go back or clear a filter / quit"),
+            ("Ready", "All requirements present"),
+            ("Mixed", "Some requirements present"),
+            ("New", "All requirements missing"),
+        ]
+        for i, (key, label) in enumerate(rows):
+            self.put(4 + i, 3, key, "mint" if i < 9 else "gold", True)
+            self.put(4 + i, 17, label)
+        self.shortcuts([("?", "Close help"), ("Esc", "Back")])
 
     def footer(self):
         if self.searching:
@@ -358,85 +423,118 @@ class Menu:
             self.shortcuts([("Enter", "Browse results"), ("Esc", "Clear")])
             return
         if self.query:
-            status = f"/ {self.query}   Results {len(self.visible)}   Esc clears filter"
+            scope = "selected" if self.selected_only else "all"
+            status = f"/ {self.query}   {len(self.visible)} results in {scope}   Esc clears search"
+        elif self.selected_only:
+            status = "Selected only   S shows all choices"
         else:
-            status = f"+ new file   = keep existing     {self.cursor + 1}/{len(self.names)}"
+            status = "← → Fold / expand    + new file    = keep existing"
         self.put(self.height - 3, 2, self.message or status, "gold" if self.message else "muted")
-        actions = [("P", "Profile"), ("/", "Search"), ("Space", "Toggle"),
-                   ("A", "Hits" if self.query else "All"), ("Enter", "Review"), ("Q", "Quit")]
-        if self.width >= 82:
-            actions.insert(0, ("↑↓", "Move"))
+        actions = [("P", "Profile"), ("/", "Search"), ("S", "All" if self.selected_only else "Selected"),
+                   ("Space", "Toggle"), ("Enter", "Review"), ("?", "Help")]
+        if self.width >= 78:
+            actions.append(("Q", "Quit"))
+        if self.width >= 90:
+            actions.insert(4, ("A", "Shown"))
         self.shortcuts(actions)
 
     def choose(self):
-        divider = min(35, self.width // 2 - 2)
+        divider = min(53, self.width // 2 - 3)
         height = self.height - 8
-        selected = len(self.selected)
-        profile = next((name for name, keys in self.profiles.items() if keys == self.selected), "Custom")
-        self.put(3, 2, f"{profile} · {selected}/{len(self.names)} selected", "mint", True)
+        profile = next((name for name, keys in self.profiles.items()
+                        if name != "Custom" and keys == self.selected), "Custom")
+        self.put(3, 2, f"{profile} · {len(self.selected)}/{len(self.names)} selected", "mint", True)
         jobs = software.plan_jobs(self.selected, self.ready) if self.ready is not None else []
         extensions = self.selected.intersection(EXTENSIONS)
         size = estimate(jobs, extensions, self.ready, self.sizes)
         mode = "Configurations only" if self.ready is None else f"Download {size}"
         self.put(3, divider + 3, mode, "muted")
-        if not self.visible:
+        active = self.active()
+        if active is None:
+            message = "No matches. Esc clears search." if self.query else "No selections yet. Press S to show all choices."
+            self.put(6, 3, message, "gold")
             self.footer()
-            self.put(6, 3, "No matches. Try another search or press Esc to clear.", "gold")
             return
-        active = self.visible[self.cursor]
+
         items = []
         for heading, group in GROUPS.items():
             members = [name for name in group if name in self.visible]
-            if not members:
+            if not members and heading not in self.visible:
                 continue
             if items and height >= 22:
                 items.append("")
             items.extend([heading, *members])
         index = items.index(active)
         self.top = scroll_offset(index, self.top, height, len(items))
-        if index == self.top and index and items[index - 1] not in MODULES:
+        if index == self.top and index and items[index - 1] in GROUPS:
             self.top -= 1
         for offset, item in enumerate(items[self.top:self.top + height]):
-            y = 5 + offset
-            if item not in MODULES:
-                self.put(y, 3, item.upper(), "violet", True)
-                continue
-            checked = item in self.selected
-            label = MODULES[item][0]
-            mark = "[✓]" if checked else "[ ]"
-            row = f"{'›' if item == active else ' '} {mark}  {label}"
-            if len(row) > divider - 3:
-                row = row[:divider - 4] + "…"
-            role = "focus" if item == active else ("mint" if checked else "text")
-            self.put(y, 2, row.ljust(divider - 3), role, item == active)
-
+            if item:
+                self.draw_row(5 + offset, item, divider, item == active)
         for y in range(5, self.height - 3):
             self.put(y, divider, "│", "muted")
-        self.details(active, divider + 3, len(jobs), len(extensions))
+        if active in GROUPS:
+            self.put(5, divider + 3, active, "mint", True)
+            self.put(7, divider + 3, "Press → to expand.", "muted")
+        else:
+            self.details(active, divider + 3, len(jobs), len(extensions))
         self.footer()
+
+    def draw_row(self, y, item, divider, focused):
+        width = divider - 3
+        if item in GROUPS:
+            folded = item in self.visible
+            count = len(self.selected.intersection(GROUPS[item]))
+            heading = ("▸ " if folded else "▾ ") + item.upper()
+            if folded and count:
+                heading += f" ({count})"
+            self.put(y, 2, heading[:width].ljust(width), "focus" if focused else "violet", True)
+            return
+        checked = item in self.selected
+        prefix = ("› " if focused else "  ") + ("[✓] " if checked else "[ ] ")
+        state = self.states[item]
+        size = ""
+        if width >= 40 and self.ready is not None:
+            amount = self.estimates[item]
+            if "unknown" in amount:
+                amount = amount.split(" + ")[0] + "+" if " + " in amount else "?"
+            size = f"{amount:>11}"
+        status = f"{state:>5}"
+        available = width - len(prefix + status + size) - 1
+        label = MODULES[item][0]
+        if len(label) > available:
+            label = label[:available - 1] + "…"
+        row = prefix + label.ljust(available + 1)
+        role = "focus" if focused else ("mint" if checked else "text")
+        self.put(y, 2, row, role, focused)
+        color = {"Ready": "mint", "Mixed": "gold", "New": "muted"}[state]
+        self.put(y, 2 + len(row), status, "focus" if focused else color)
+        if size:
+            self.put(y, divider - 1 - len(size), size, "focus" if focused else "muted")
 
     def details(self, active, x, install_count, extension_count):
         title, description = MODULES[active]
         self.put(5, x, title, "mint", True)
-        files = [rel for module, _, rel in self.rows if module == active]
-        kept = {rel for rel in files if (self.target / rel).is_symlink() or (self.target / rel).exists()}
-        jobs = software.plan_jobs({active}, self.ready) if self.ready is not None else []
+        files = self.files[active]
+        jobs = self.jobs[active]
         details = []
-        state = "New files" if len(kept) < len(files) else "Files kept"
         if self.ready is not None:
             if active in EXTENSIONS:
-                state = "Installed" if active in self.ready else "Missing"
                 action = "Enable" if active in self.ready else "Install and enable"
                 details.append((action + " · merge missing settings", "mint"))
-            elif jobs:
-                state = f"{len(jobs)} missing"
+            if jobs:
                 labels = [software.FONTS.get(job, job) for job in jobs]
                 for line in textwrap.wrap("Install  " + ", ".join(labels), self.width - x - 2):
                     details.append((line, "mint"))
-            elif software.REQUIREMENTS.get(active) or active in software.FONTS:
-                state = "Installed"
         selected = "Selected" if active in self.selected else "Unselected"
-        self.put(6, x, f"{selected} · {state}", "gold" if active in self.selected else "muted")
+        state = self.states[active]
+        state_label = f"{selected} · {state}"
+        if self.ready is not None:
+            size = self.estimates[active]
+            if len(state_label) + len(size) + 3 > self.width - x - 9:
+                state_label = selected
+            state_label += " · " + size
+        self.put(6, x, state_label, "gold" if active in self.selected else "muted")
         lines = textwrap.wrap(description, self.width - x - 2)
         for i, line in enumerate(lines):
             self.put(8 + i, x, line)
@@ -451,7 +549,7 @@ class Menu:
             self.put(y, x + 3, label, "violet")
             y += 2
         for rel in files:
-            details.append(("= " + rel, "muted") if rel in kept else ("+ " + rel, "mint"))
+            details.append(("= " + rel, "muted") if rel in self.kept else ("+ " + rel, "mint"))
         if details and y < self.height - 4:
             self.put(y, x, "SETUP", "gold", True)
             space = max(0, self.height - 4 - y)
@@ -461,11 +559,21 @@ class Menu:
                     break
                 self.put(y + i + 1, x, line, color)
         show_selection = self.selected and y + len(details) < self.height - 7
-        self.art.draw_in_pane(self.window, active, y + len(details) + 1,
-                              self.height - (7 if show_selection else 4), x, self.width - 3)
+        top = y + len(details) + 1
+        bottom = self.height - (7 if show_selection else 4)
+        width = self.width - x - 2
+        if bottom - top >= 10 and width >= 42:
+            left = x + (width - 42) // 2
+            center = (top + bottom) // 2
+            self.art.draw(self.window, active, center - 4, left)
+            self.ghost_position = (center - 5, left + 20)
+        elif bottom - top >= 8:
+            self.art.draw_in_pane(self.window, active, top, bottom, x, self.width - 3)
+        elif max(len(title), len(state_label)) < self.width - x - 8:
+            self.art.draw(self.window, active, 4, self.width - 8, compact=True)
         if show_selection:
-            paths = [self.target / rel for name, _, rel in self.rows if name in self.selected]
-            kept_count = sum(path.is_symlink() or path.exists() for path in paths)
+            paths = [rel for key in self.selected for rel in self.files[key]]
+            kept_count = len(self.kept.intersection(paths))
             self.put(self.height - 6, x, "SELECTION", "violet", True)
             self.put(self.height - 5, x, f"{install_count} installs   {len(paths) - kept_count} new   {kept_count} kept")
             if extension_count:
@@ -477,7 +585,7 @@ class Menu:
         self.put(4, 2, f"Download {size} · direct downloads only", "gold")
         self.put(5, 2, f"Destination  {self.target}", "muted")
         lines = []
-        for label, item in review_rows(self.review, self.target):
+        for label, item in review_rows(self.review, self.target, self.sizes):
             for i, part in enumerate(textwrap.wrap(item, self.width - 14, break_on_hyphens=False)):
                 lines.append((label if i == 0 else "", part, label == "Keep"))
         height = self.height - 11
@@ -495,15 +603,48 @@ class Menu:
             self.put(self.height - 3, 2, "Everything selected is already present.", "gold", True)
             self.shortcuts([("Esc", "Back"), ("Q", "Close")])
 
+    def move(self, direction):
+        self.cursor = min(len(self.visible) - 1, max(0, self.cursor + direction))
+
+    def fold(self, close):
+        active = self.active()
+        if self.query or self.selected_only:
+            self.message = "Clear filters to fold categories."
+            return
+        if close and active in MODULES:
+            heading = GROUP_OF[active]
+            self.collapsed.add(heading)
+            self.filter("", focus=heading)
+        elif not close and active in GROUPS:
+            self.collapsed.discard(active)
+            first = next(key for key in GROUPS[active] if key in self.names)
+            self.filter("", focus=first)
+
+    def toggle(self, keys):
+        if self.selected.issuperset(keys):
+            self.selected.difference_update(keys)
+        else:
+            self.selected.update(keys)
+        self.profiles["Custom"] = self.selected.copy()
+        if self.selected_only:
+            self.filter(self.query)
+
     def browse(self, key, direction):
         self.message = ""
+        active = self.active()
         if key == "\x1b":
             if self.query:
+                self.filter("")
+            elif self.selected_only:
+                self.selected_only = False
                 self.filter("")
             else:
                 return False
         elif key == "/":
             self.searching = True
+        elif key in ("s", "S"):
+            self.selected_only = not self.selected_only
+            self.filter(self.query)
         elif key in ("p", "P"):
             self.profile_index = next((i for i, keys in enumerate(self.profiles.values())
                                        if self.selected == keys), 0)
@@ -513,18 +654,19 @@ class Menu:
                 self.review_top = 0
             else:
                 self.message = "Press Space to select a module first."
-        elif self.visible:
-            if key in ("r", "R") and self.visible[self.cursor] in LINKS:
+        elif active:
+            if key in ("r", "R") and active in LINKS:
                 self.link_index = 0
             elif direction:
-                self.cursor = min(len(self.visible) - 1, max(0, self.cursor + direction))
+                self.move(direction)
+            elif key in (curses.KEY_LEFT, curses.KEY_RIGHT):
+                self.fold(key == curses.KEY_LEFT)
+            elif key == " " and active in GROUPS:
+                self.fold(False)
             elif key == " ":
-                self.selected.symmetric_difference_update([self.visible[self.cursor]])
+                self.toggle({active})
             elif key in ("a", "A"):
-                if self.selected.issuperset(self.visible):
-                    self.selected.difference_update(self.visible)
-                else:
-                    self.selected.update(self.visible)
+                self.toggle(set(self.visible).intersection(MODULES))
         return True
 
     def select_profile(self, key, direction):
@@ -533,10 +675,40 @@ class Menu:
         elif key in ENTER:
             self.selected = list(self.profiles.values())[self.profile_index].copy()
             self.profile_index = None
+            self.selected_only = False
+            self.collapsed.clear()
             self.filter("")
             self.cursor = self.top = 0
         else:
             self.profile_index = min(len(self.profiles) - 1, max(0, self.profile_index + direction))
+
+    def draw(self):
+        self.clear()
+        self.ghost_position = None
+        if self.width < 66 or self.height < 19:
+            self.put(0, 0, "Resize to 66 × 19 or use --plain. Q quits.", "gold")
+            self.window.refresh()
+            return
+        self.header()
+        if self.help_open:
+            self.help()
+        elif self.link_index is not None:
+            self.link_menu()
+        elif self.profile_index is not None:
+            self.profile_menu()
+        elif self.review is not None:
+            self.preview()
+        else:
+            self.choose()
+        if not self.ghost_position:
+            self.ghost_position = (0, self.width // 2 - 5)
+        self.animate()
+
+    def animate(self):
+        if self.ghost_position:
+            y, x = self.ghost_position
+            self.ghost.draw(self.window, y, x, small=y == 0)
+        self.window.refresh()
 
     def run(self):
         self.window.keypad(True)
@@ -545,37 +717,37 @@ class Menu:
             curses.curs_set(0)
         except curses.error:
             pass
+        self.window.timeout(165)
+        self.draw()
         while True:
-            self.height, self.width = self.window.getmaxyx()
-            self.window.erase()
-            small = self.width < 66 or self.height < 19
-            if small:
-                self.put(0, 0, "Resize to 66 × 19 or use --plain. Q quits.", "gold")
-            else:
-                self.header()
-                if self.link_index is not None:
-                    self.link_menu()
-                elif self.profile_index is not None:
-                    self.profile_menu()
-                elif self.review is not None:
-                    self.preview()
-                else:
-                    self.choose()
-            self.window.refresh()
-            key = self.window.get_wch()
-            if self.searching and not small:
-                self.edit_search(key)
+            try:
+                key = self.window.get_wch()
+            except curses.error:
+                # Only repaint the sprite while idle, keeping file checks off the timer.
+                self.animate()
                 continue
-            if key in ("q", "Q"):
-                return None
-            if small:
+            if key == curses.KEY_RESIZE:
+                self.draw()
+                continue
+            if self.width < 66 or self.height < 19:
+                if key in ("q", "Q"):
+                    return None
                 continue
             direction = {
                 "k": -1, curses.KEY_UP: -1, "j": 1, curses.KEY_DOWN: 1,
                 curses.KEY_NPAGE: self.height - 11, curses.KEY_PPAGE: 11 - self.height,
                 curses.KEY_HOME: -10000, curses.KEY_END: 10000,
             }.get(key, 0)
-            if self.link_index is not None:
+            if self.searching:
+                self.edit_search(key)
+            elif key in ("q", "Q"):
+                return None
+            elif key == "?":
+                self.help_open = not self.help_open
+            elif self.help_open:
+                if key in ("\x1b", *ENTER):
+                    self.help_open = False
+            elif self.link_index is not None:
                 self.select_link(key, direction)
             elif self.profile_index is not None:
                 self.select_profile(key, direction)
@@ -587,6 +759,7 @@ class Menu:
                 self.review_top += direction
             elif not self.browse(key, direction):
                 return None
+            self.draw()
 
 
 def main():
@@ -615,18 +788,47 @@ def main():
         show_list(names)
         return
     target = install.resolve_target(args.target or Path.home())
-    ready = None if config_only else software.detect()
     size = shutil.get_terminal_size()
     use_plain = (args.plain or not sys.stdin.isatty() or not sys.stdout.isatty()
                  or os.getenv("TERM", "dumb") == "dumb" or size.columns < 66 or size.lines < 19
                  or sys.stdout.encoding.lower() != "utf-8")
+
+    def scan():
+        if config_only:
+            return None, {}
+        ready = software.detect()
+        return ready, software.apt_sizes(software.plan_jobs(names, ready))
+
+    def pick(window):
+        ready, sizes = startup(window, scan, config_only)
+        return Menu(window, rows, names, target, ready, args.profile, sizes=sizes).run()
+
     if use_plain:
+        ready = None if config_only else software.detect()
         plan = plain_menu(names, rows, target, ready, args.profile)
     else:
-        plan = curses.wrapper(lambda window: Menu(window, rows, names, target, ready, args.profile).run())
-    if plan:
-        count = software.apply(plan, target)
-        print(f"\nSetup complete. Copied {count} files and kept {len(plan.files) - count} existing paths.")
+        plan = curses.wrapper(pick)
+    if plan is None:
+        return
+    progress = software.Progress.for_plan(plan, wait=None if use_plain else show_work)
+    try:
+        count = software.apply(plan, target, progress)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        reason = str(error)
+        if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+            reason = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else error.stderr
+        if not progress.failed:
+            progress.failed.append(progress.current)
+        if not use_plain:
+            curses.wrapper(finish, progress, reason.strip() or "Installation failed")
+        print(progress.summary(), file=sys.stderr)
+        if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+            print(reason.strip(), file=sys.stderr)
+        raise
+    if not use_plain:
+        curses.wrapper(finish, progress)
+    print(f"\nSetup complete. Copied {count} files and kept {len(plan.files) - count} existing paths.")
+    print(progress.summary())
 
 
 if __name__ == "__main__":

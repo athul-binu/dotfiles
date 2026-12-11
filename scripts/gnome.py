@@ -73,13 +73,13 @@ def queue_for_login(uuid):
         subprocess.run(["gsettings", "set", "org.gnome.shell", name, repr(values)], check=True)
 
 
-def install_extension(key):
+def install_extension(key, *, progress=None):
     title, uuid, _ = EXTENSIONS[key]
     if not installed(uuid):
         shell = subprocess.check_output(["gnome-shell", "--version"], text=True)
         major = re.search(r"\b(\d+)\.", shell)
         with tempfile.TemporaryDirectory() as tmp:
-            archive = download(key, Path(tmp))
+            archive = download(key, Path(tmp), progress)
             with zipfile.ZipFile(archive) as bundle:
                 metadata = json.loads(bundle.read("metadata.json"))
             if metadata["uuid"] != uuid or not major or major[1] not in metadata["shell-version"]:

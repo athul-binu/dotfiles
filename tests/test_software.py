@@ -22,13 +22,24 @@ class SoftwareTests(unittest.TestCase):
             self.assertIn(name, output)
 
     def test_cli_essentials_deduplicates_existing_tools(self):
-        commands = {"batcat", "rg"}
+        commands = {"batcat", "rg", "eza", "fzf", "zoxide"}
         with patch.object(software.shutil, "which", return_value=None), \
              patch.object(software, "on_path", side_effect=commands.__contains__):
             detected = software.detect()
         self.assertEqual(software.plan_jobs({"cli-essentials"}, detected), ["fd-find"])
-        self.assertEqual(software.plan_jobs({"cli-essentials"}, set()),
-                         ["bat", "fd-find", "ripgrep"])
+
+    def test_cli_essentials_installs_tools_without_shell_files(self):
+        plan = software.make_plan(install.read_manifest(), {"cli-essentials"}, Path.home(), set())
+        self.assertCountEqual(plan.jobs, ["bat", "fd-find", "ripgrep", "curl", "eza", "fzf", "zoxide"])
+        self.assertFalse(plan.files)
+        self.assertFalse(plan.extensions)
+
+    def test_shell_and_cli_essentials_share_tools(self):
+        combined = software.plan_jobs({"shell", "cli-essentials"}, set())
+        for key in ("curl", "eza", "fzf", "zoxide"):
+            self.assertEqual(combined.count(key), 1, key)
+        self.assertEqual(software.plan_jobs({"cli-essentials"}, {"bat", "fd-find", "ripgrep", "curl", "fzf"}),
+                         ["eza", "zoxide"])
 
     def test_one_module_skips_existing_app_and_font(self):
         self.assertEqual(software.plan_jobs({"cursor"}, {"cursor", "font-maple"}), [])

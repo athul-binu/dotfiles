@@ -58,34 +58,39 @@ class PixelArt:
             self.pairs[pair] = curses.color_pair(number)
         return self.pairs[pair]
 
+    def render(self, bitmap, palette):
+        rows = []
+        for upper, lower in zip(bitmap[::2], bitmap[1::2]):
+            cells = []
+            for top, bottom in zip(upper, lower):
+                fg, bg = palette[top], palette[bottom]
+                if fg == bg:
+                    glyph, bg = (" " if fg == -1 else "█"), -1
+                elif fg == -1:
+                    glyph, fg, bg = "▄", bg, -1
+                else:
+                    glyph = "▀"
+                cells.append((glyph, self.attribute(fg, bg)))
+            rows.append([
+                ("".join(glyph for glyph, _ in run), attr)
+                for attr, run in groupby(cells, key=lambda cell: cell[1])
+            ])
+        return len(bitmap[0]), rows
+
     def image(self, module, compact):
         key = (module, compact)
         if key not in self.images:
             full, small, palette = icon_frames(module)
-            bitmap = small if compact else full
             if not self.color:
                 palette = {tone: 7 if tone in "ahs" else -1 for tone in palette}
-            rows = []
-            for upper, lower in zip(bitmap[::2], bitmap[1::2]):
-                cells = []
-                for top, bottom in zip(upper, lower):
-                    fg, bg = palette[top], palette[bottom]
-                    if fg == bg:
-                        glyph, bg = (" " if fg == -1 else "█"), -1
-                    elif fg == -1:
-                        glyph, fg, bg = "▄", bg, -1
-                    else:
-                        glyph = "▀"
-                    cells.append((glyph, self.attribute(fg, bg)))
-                rows.append([
-                    ("".join(glyph for glyph, _ in run), attr)
-                    for attr, run in groupby(cells, key=lambda cell: cell[1])
-                ])
-            self.images[key] = (len(bitmap[0]), rows)
+            self.images[key] = self.render(small if compact else full, palette)
         return self.images[key]
 
     def draw(self, window, module, y, x, *, compact=False):
-        for offset, runs in enumerate(self.image(module, compact)[1]):
+        self.paint(window, self.image(module, compact), y, x)
+
+    def paint(self, window, image, y, x):
+        for offset, runs in enumerate(image[1]):
             column = x
             for text, attr in runs:
                 try:

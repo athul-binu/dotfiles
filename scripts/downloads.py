@@ -26,19 +26,25 @@ FONT_PATTERNS = {
 }
 
 
-def fetch(url, destination):
+def fetch(url, destination, *, quiet=False):
     subprocess.run([
-        "curl", "--fail", "--location", "--progress-bar", "--show-error",
+        "curl", "--fail", "--location", "--silent" if quiet else "--progress-bar", "--show-error",
         "--proto", "=https", "--proto-redir", "=https", "--retry", "2",
         "--connect-timeout", "20", "--output", destination, url,
-    ], check=True)
+    ], check=True, stderr=subprocess.PIPE if quiet else None)
 
 
-def download(key, directory):
+def download(key, directory, progress=None):
     asset = ASSETS[key]
     destination = directory / Path(urlsplit(asset["url"]).path).name
     print(f"Downloading {key} from {urlsplit(asset['url']).hostname}", flush=True)
-    fetch(asset["url"], destination)
+    if progress and progress.wait:
+        progress.current = f"Downloading {key}"
+        progress.wait(progress, lambda: fetch(asset["url"], destination, quiet=True),
+                      destination, asset.get("bytes"))
+        progress.current = f"Checking and installing {key}"
+    else:
+        fetch(asset["url"], destination)
     digest = hashlib.sha256()
     with destination.open("rb") as file:
         for block in iter(lambda: file.read(1024 * 1024), b""):
@@ -102,8 +108,8 @@ def install_ollama(archive, prefix):
     (prefix / "bin/ollama").symlink_to(directory / "bin/ollama")
 
 
-def install_download(key, directory, prefix, apt_install):
-    archive = download(key, directory)
+def install_download(key, directory, prefix, apt_install, *, progress=None):
+    archive = download(key, directory, progress)
     if key in FONT_PATTERNS:
         install_fonts(key, archive, prefix / "share/fonts/dotfiles" / key)
     elif key in BINARIES:
@@ -111,7 +117,7 @@ def install_download(key, directory, prefix, apt_install):
     elif key == "ollama":
         install_ollama(archive, prefix)
     elif key in ("vicinae", "quickbuds"):
-        installer = download(key + "-installer", directory)
+        installer = download(key + "-installer", directory, progress)
         if key == "vicinae":
             subprocess.run(["bash", installer, "--prefix", prefix, "--appimage", archive],
                            cwd=directory, check=True)

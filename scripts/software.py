@@ -1,7 +1,9 @@
 """Plan and install only the dependencies of selected desktop modules."""
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 import os
+import sys
 import platform
 import shutil
 import subprocess
@@ -26,13 +28,14 @@ FONT_PACKAGES = {
     "font-plex": "fonts-ibm-plex", "font-ubuntu": "fonts-ubuntu",
     "font-brahmi": "fonts-noto-core", "font-hack": "fonts-hack",
 }
+SHELL_TOOLS = ("eza", "fzf", "zoxide")
 REQUIREMENTS = {
     "ghostty": ("ghostty", "font-geist-nf"),
     "starship": ("starship", "font-geist-nf"),
-    "shell": ("bash", "zsh", "git", "eza", "fzf", "zoxide", "oh-my-zsh",
+    "shell": ("bash", "zsh", "git", *SHELL_TOOLS, "oh-my-zsh",
               "zsh-autosuggestions", "zsh-syntax-highlighting"),
     "tools": ("htop", "neofetch", "micro"),
-    "cli-essentials": ("bat", "fd-find", "ripgrep"),
+    "cli-essentials": ("bat", "fd-find", "ripgrep", *SHELL_TOOLS),
     "vicinae": ("vicinae", "font-geist"),
     "gtk": (),
     "gestures": ("touchegg", "xbindkeys", "xdotool", "diodon"),
@@ -76,6 +79,8 @@ class Plan:
     files: list[install.FileAction]
     jobs: list[str]
     extensions: list[str]
+    required_by: dict[str, list[str]] = field(default_factory=dict)
+    present: set[str] = field(default_factory=set)
 
     @property
     def new_count(self):
@@ -176,7 +181,12 @@ def make_plan(rows, selected, target, ready):
     files = install.plan_restore(rows, selected, target)
     if ready is None:
         return Plan(files, [], [])
-    return Plan(files, plan_jobs(selected, ready), [k for k in EXTENSIONS if k in selected])
+    plan = Plan(files, plan_jobs(selected, ready), [k for k in EXTENSIONS if k in selected])
+    for module in sorted(selected):
+        for job in plan_jobs({module}, ready):
+            plan.required_by.setdefault(job, []).append(module)
+        plan.present.update(ready.intersection(REQUIREMENTS.get(module, (module,))))
+    return plan
 
 
 def apt_name(key):
@@ -238,7 +248,7 @@ def describe(key):
     if key == "ghostty":
         return "Ghostty · community Ubuntu 24.04 package"
     if key == "ollama":
-        return "Ollama · Linux runtime (~1.7 GB)"
+        return "Ollama · Linux runtime"
     if key in DEB_IDS:
         return f"{label} · verified Debian package"
     return f"{label} · verified user download"
@@ -253,22 +263,54 @@ def apt_install(packages):
 class Progress:
     total: int
     completed: int = 0
+    installed: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
+    copied: list[str] = field(default_factory=list)
+    extensions: list[str] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
+    current: str = "Checking requirements"
+    wait: Callable | None = None
+
+    @classmethod
+    def for_plan(cls, plan, wait=None):
+        total = len(plan.jobs) + bool(plan.jobs) + len(plan.extensions) + len(plan.files)
+        return cls(total, skipped=sorted(plan.present.difference(plan.extensions)), wait=wait)
+
+    def summary(self):
+        return (f"Installed {len(self.installed)}   ·   Skipped {len(self.skipped)}"
+                f"   ·   Failed {len(self.failed)}")
+
+    def results(self):
+        for label, items in (("Failed", self.failed), ("Installed", self.installed),
+                             ("GNOME", self.extensions), ("Copied", self.copied), ("Skipped", self.skipped)):
+            for item in items:
+                yield label, FONTS.get(item, item)
+
+    def check(self, label):
+        self.current = label
+        return self.wait(self, detect) if self.wait else detect()
 
     def advance(self, label, count=1):
         self.completed += count
         filled = 16 * self.completed // self.total
-        bar = "#" * filled + "-" * (16 - filled)
         percent = 100 * self.completed // self.total
+        bar = "#" * filled + "-" * (16 - filled)
+        if self.wait and sys.stdout.isatty() and not os.getenv("NO_COLOR"):
+            bar = "\033[96m" + "█" * filled + "\033[90m" + "░" * (16 - filled) + "\033[0m"
         print(f"[{bar}] {percent:3}%  {self.completed}/{self.total}  {label}", flush=True)
 
 
 def install_jobs(jobs, progress=None):
     if not jobs:
         return
-    ready = detect()
+    if progress is None:
+        progress = Progress(len(jobs) + 1)
+    ready = progress.check("Checking installed tools")
     missing = [key for key in jobs if key not in ready]
-    if progress and len(missing) < len(jobs):
-        progress.advance("Already installed", len(jobs) - len(missing))
+    if len(missing) < len(jobs):
+        skipped = len(jobs) - len(missing)
+        progress.skipped.extend(key for key in jobs if key in ready)
+        progress.advance("Already installed", skipped)
     if not missing:
         return
     if platform.machine() != "x86_64" and any(k in ASSETS and k not in FONTS for k in missing):
@@ -279,15 +321,17 @@ def install_jobs(jobs, progress=None):
             raise ValueError("The Ghostty package targets Ubuntu 24.04. Install Ghostty for this OS first.")
     apt_packages = [apt_name(k) for k in missing if apt_name(k)]
     if apt_packages:
-        print("Installing with APT · " + ", ".join(apt_packages), flush=True)
+        progress.current = "APT · " + ", ".join(apt_packages)
+        print("Installing with " + progress.current, flush=True)
         apt_install(apt_packages)
-        if progress:
-            progress.advance("APT packages installed", len(apt_packages))
+        progress.installed.extend(k for k in missing if apt_name(k))
+        progress.advance("APT packages installed", len(apt_packages))
     prefix = Path.home() / ".local"
     for key in missing:
         if apt_name(key):
             continue
-        print(f"Installing {describe(key)}", flush=True)
+        progress.current = f"Installing {describe(key)}"
+        print(progress.current, flush=True)
         if key in ZSH_REPOS:
             dest = zsh_path(key)
             if dest.exists() or dest.is_symlink():
@@ -301,29 +345,40 @@ def install_jobs(jobs, progress=None):
         else:
             (prefix / "bin").mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(prefix="dotfiles-") as tmp:
-                install_download(key, Path(tmp), prefix, apt_install)
-        if progress:
-            progress.advance(f"Installed {FONTS.get(key, key)}")
-    unverified = set(missing).difference(detect())
+                install_download(key, Path(tmp), prefix, apt_install, progress=progress)
+        progress.installed.append(key)
+        progress.advance(f"Installed {FONTS.get(key, key)}")
+    unverified = set(missing).difference(progress.check("Verifying software"))
     if unverified:
+        progress.installed = [key for key in progress.installed if key not in unverified]
+        progress.failed.extend(sorted(unverified))
+        progress.current = "Verification · " + ", ".join(sorted(unverified))
         raise ValueError("Check these installations before retrying: " + ", ".join(sorted(unverified)))
 
 
-def apply(plan, target):
+def apply(plan, target, progress=None):
     if plan.extensions and not all(shutil.which(tool) for tool in ("gnome-extensions", "gnome-shell", "gsettings")):
         raise ValueError("Run GNOME extension setup from a GNOME desktop session.")
     # Verification is a separate step so a failed install never reaches 100%.
-    progress = Progress(len(plan.jobs) + bool(plan.jobs) + len(plan.extensions) + len(plan.files))
+    progress = progress or Progress.for_plan(plan)
     if plan.jobs:
         install_jobs(plan.jobs, progress)
         progress.advance("Software verified")
     for extension in plan.extensions:
         title = EXTENSIONS[extension][0]
-        print(f"Setting up {title}", flush=True)
-        install_extension(extension)
+        progress.current = f"Setting up {title}"
+        print(progress.current, flush=True)
+        install_extension(extension, progress=progress)
+        progress.extensions.append(title)
         progress.advance(f"Processed {title}")
 
     def report(action, destination):
-        progress.advance(f"{action.strip()}  {destination.relative_to(target)}")
+        path = str(destination.relative_to(target))
+        if action == "copied":
+            progress.copied.append(path)
+        else:
+            progress.skipped.append(path)
+        progress.advance(f"{action.strip()}  {path}")
 
+    progress.current = "Restoring settings"
     return install.restore(plan.files, target, apply=True, report=report)

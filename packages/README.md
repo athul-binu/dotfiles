@@ -42,7 +42,7 @@ by the installer.
 | Starship | [Starship](https://github.com/starship/starship) |
 | Zsh & Bash | [Zsh](https://www.zsh.org/), [GNU Bash](https://www.gnu.org/software/bash/), [Oh My Zsh](https://github.com/ohmyzsh/ohmyzsh), [Autosuggestions](https://github.com/zsh-users/zsh-autosuggestions), [Syntax Highlighting](https://github.com/zsh-users/zsh-syntax-highlighting), [eza](https://github.com/eza-community/eza), [fzf](https://github.com/junegunn/fzf), [zoxide](https://github.com/ajeetdsouza/zoxide) |
 | Terminal tools | [htop](https://github.com/htop-dev/htop), [Neofetch (archived)](https://github.com/dylanaraps/neofetch), [Micro](https://github.com/micro-editor/micro) |
-| CLI Essentials | [bat](https://github.com/sharkdp/bat), [fd](https://github.com/sharkdp/fd), [ripgrep](https://github.com/BurntSushi/ripgrep) |
+| CLI Essentials | [bat](https://github.com/sharkdp/bat), [fd](https://github.com/sharkdp/fd), [ripgrep](https://github.com/BurntSushi/ripgrep), [eza](https://github.com/eza-community/eza), [fzf](https://github.com/junegunn/fzf), [zoxide](https://github.com/ajeetdsouza/zoxide) |
 | uv | [uv and uvx](https://github.com/astral-sh/uv) |
 | Vicinae | [Vicinae](https://github.com/vicinaehq/vicinae) |
 | QuickBuds | [QuickBuds](https://github.com/spizganed/QuickBuds), [BlueZ](https://github.com/bluez/bluez) |
@@ -65,14 +65,17 @@ by the installer.
 
 ## Terminal choices and optional tools
 
-**Terminal tools** installs htop, Neofetch, and Micro. **Zsh & Bash** installs
-eza, fzf, and zoxide alongside the shell and plugins. **uv** is a separate
-choice and includes uvx.
+Choose **Terminal → CLI Essentials** to install bat, fd, ripgrep, eza, fzf and
+zoxide with your current shell. On Ubuntu, the first three commands are
+`batcat`, `fdfind` and `rg`. Setup installs eza and fzf in `~/.local/bin`
+and uses APT for the other four tools.
 
-Choose **Terminal → CLI Essentials** to install bat, fd, and ripgrep. Setup
-skips tools it detects on the machine. The Ubuntu package names are `bat`,
-`fd-find`, and `ripgrep` and their commands are `batcat`, `fdfind`, and `rg`.
-Use the full setup menu for this install-only choice.
+**Zsh & Bash** also includes eza, fzf and zoxide. Setup skips installed tools
+and installs shared tools once when you select both groups. Choose the shell
+group for the bundled Zsh aliases and fzf and zoxide integrations.
+
+**Terminal tools** installs htop, Neofetch and Micro. **uv** is a separate
+choice and includes uvx.
 
 The inventory also lists [bottom](https://github.com/ClementTsang/bottom) and
 [tmux](https://github.com/tmux/tmux) for manual installation.
