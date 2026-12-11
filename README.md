@@ -34,7 +34,7 @@ The [software inventory](packages/README.md) explains download sources and the [
 | [ghostty](terminal/ghostty/) | Terminal emulator with split panes and a quick terminal | Abyssal Trench theme, custom CSS, keybindings and the `ghostty-cwd` launcher |
 | [starship](terminal/starship.toml) | Displays the working directory, Git status and language versions in the shell prompt | Chroma Divider prompt and palette |
 | [shell](shell/) | Sets up Zsh and Bash for development | Startup files, plugin selections, eza aliases and tool integrations |
-| [vicinae](desktop/vicinae/) | Opens apps and runs commands from the keyboard | Launcher appearance, snippet preferences and AI provider names |
+| [vicinae](desktop/vicinae/) | Opens apps and runs commands from the keyboard | Installs Vicinae and Geist Mono if missing, then restores launcher settings and keeps existing files |
 | [uv](https://docs.astral.sh/uv/getting-started/installation/) | Manages Python projects and tools | Installs `uv` and `uvx` |
 | [QuickBuds](https://github.com/spizganed/QuickBuds) | Controls compatible Bluetooth earbuds | AppImage, launcher, Material style and automatic palette |
 | [SourceGit](https://github.com/sourcegit-org/sourcegit) | Graphical Git history and diff viewer | Git, the desktop app and display preferences |
@@ -118,3 +118,8 @@ For Cursor, use `cursor --install-extension` with `editors/cursor/extensions.txt
 ## Keeping the repository public
 
 Each snapshot file is a copy. Update it deliberately when the live setup changes. Review the staged diff with `git diff --cached` and check new filenames with `git status --short` before publishing. Keep passwords, tokens, project paths, SSH profiles, browser data, device pairings and clipboard history on the machine. The [ignore rules](.gitignore) cover common private files. They cannot detect a key pasted inside an otherwise public setting.
+
+## License
+
+[MIT](LICENSE) covers the original installer, scripts, and configuration. See
+[third-party notices](THIRD_PARTY_NOTICES.md) for material with upstream licenses.

@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Adapted from the XBindKeys sample. Copyright (c) 2001-2007 Philippe Brochard.
+# The local version adds a Diodon shortcut. See THIRD_PARTY_NOTICES.md.
+
 # For the benefit of emacs users: -*- shell-script -*-
 ###########################
 # xbindkeys configuration #
